@@ -13,7 +13,16 @@ import { NotifyService } from '../../core/notify/notify.service';
 
 export const WARNING_INTERVALS = ['off', 'event', 'daily', 'weekly'] as const;
 export type WarningInterval = (typeof WARNING_INTERVALS)[number];
-export type WarningCategory = 'balance' | 'trial' | 'numbers' | 'integrations' | 'customer_orders';
+/** Every category the portal has wording for; the service may know more than this list. */
+export const WARNING_CATEGORIES = [
+  'balance',
+  'auto_topup',
+  'trial',
+  'numbers',
+  'integrations',
+  'customer_orders',
+] as const;
+export type WarningCategory = (typeof WARNING_CATEGORIES)[number];
 
 export interface WarningMailSetting {
   category: WarningCategory;
@@ -26,9 +35,11 @@ interface WarningMailsResponse {
 
 /**
  * Which warnings reach the account by email, and how often. Every warning is
- * off until someone switches it on here. The service decides which categories
- * apply (the operator sees the orders of its customers, a customer never sees
- * the balance of the portal), so the panel lists only what can arrive. A choice
+ * off until someone switches it on here, except the phone number review, which
+ * starts on. The service decides which categories apply (the operator sees the
+ * orders of its customers, a customer never sees the balance of the portal),
+ * so the panel lists only what can arrive. A category the service added after
+ * this portal was built is left out rather than shown without wording. A choice
  * is saved the moment it is made, like any setting, with no extra save button.
  */
 @Component({
@@ -190,6 +201,7 @@ export class WarningMailsPanel implements OnInit {
   textKey(category: WarningCategory): string {
     if (category === 'balance' && this.partner()) return 'balancePortal';
     if (category === 'customer_orders') return 'customerOrders';
+    if (category === 'auto_topup') return 'autoTopup';
     return category;
   }
 
@@ -197,7 +209,8 @@ export class WarningMailsPanel implements OnInit {
     this.state.set('loading');
     try {
       const result = await firstValueFrom(this.hub.get<WarningMailsResponse>('/users/me/warning-mails'));
-      this.settings.set(result.data.settings);
+      const known: readonly string[] = WARNING_CATEGORIES;
+      this.settings.set(result.data.settings.filter((s) => known.includes(s.category)));
       this.partner.set(result.data.partner);
       this.state.set('ready');
     } catch {

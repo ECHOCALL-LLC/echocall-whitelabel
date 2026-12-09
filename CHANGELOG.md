@@ -50,10 +50,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - An invalid VAT ID, a failed payment and a number a customer still holds now get a
   message of their own instead of the generic error. A VAT ID the service refuses in the
   company details is also marked on its field.
+- The warning mail settings showed the new warning about a failed automatic top-up with
+  its internal key instead of a name. It now has its own name and description in English,
+  German and French, and a warning the service adds later stays hidden until the portal
+  knows how to name it.
+- Booking more than 100,000 EUR onto or off a customer's balance in one step ended in a
+  generic error. The amount field now says the limit before anything is sent, and every
+  number field with an upper limit names it instead of calling the input invalid.
 
 ### Changed
 
-- The typed client was regenerated from API version 1.28.0. From 1.22.0 on, the number
+- The typed client was regenerated from API version 1.34.0. From 1.29.0 on, the service
+  names the connection details of its SIP gateway, from 1.30.0 on it knows the automatic
+  top-up warning, from 1.31.0 on a balance booking can name its kind and refuses a
+  deduction larger than the balance, and 1.34.0 changes only how AI apps reach the API.
+  Earlier, from 1.22.0 on, the number
   inventory documents whose number it is and whether customers can buy it,
   closing a ticket takes `ticket_12` as well as the bare number, and the test call says
   that its time limit shrinks when fewer voice minutes are left. From 1.26.0 on, resellers

@@ -80,6 +80,7 @@
     "email": "Bitte eine gültige E-Mail-Adresse eingeben",
     "minLength": "Mindestens {{count}} Zeichen",
     "maxLength": "Höchstens {{count}} Zeichen",
+    "max": "Höchstens {{max}}",
     "hexColor": "Bitte eine Farbe im Format #RRGGBB eingeben",
     "url": "Bitte eine vollständige Adresse mit https:// eingeben",
     "integer": "Bitte eine ganze Zahl eingeben",
@@ -204,6 +205,10 @@
         "balancePortal": {
           "title": "Guthaben des Portals",
           "description": "Wenn das Guthaben des Portals unter 5 € fällt und wenn es fast aufgebraucht ist."
+        },
+        "autoTopup": {
+          "title": "Automatische Aufladung",
+          "description": "Wenn die automatische Aufladung eingeschaltet ist, Ihre Karte aber nicht belastet werden konnte oder keine Karte hinterlegt ist."
         },
         "trial": {
           "title": "Startguthaben",

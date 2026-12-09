@@ -75,6 +75,25 @@ describe('WarningMailsPanel', () => {
     expect(text).toContain(TEXTS.account.warningMails.intervals.balance.event);
   });
 
+  it('names the automatic top-up warning and leaves out a category it has no wording for', async () => {
+    const fixture = await render(false, {
+      data: {
+        partner: false,
+        settings: [
+          { category: 'auto_topup', interval: 'event' },
+          { category: 'something_new', interval: 'off' },
+          { category: 'numbers', interval: 'event' },
+        ],
+      },
+    });
+    const text = fixture.nativeElement.textContent as string;
+
+    expect(text).toContain(TEXTS.account.warningMails.categories.autoTopup.title);
+    expect(text).toContain(TEXTS.account.warningMails.categories.autoTopup.description);
+    expect(text).not.toContain('something_new');
+    expect(fixture.componentInstance.settings().map((s) => s.category)).toEqual(['auto_topup', 'numbers']);
+  });
+
   it('saves a choice at once through the same surface', async () => {
     const fixture = await render(true, OPERATOR_SETTINGS);
 

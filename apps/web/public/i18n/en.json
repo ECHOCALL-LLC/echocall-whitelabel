@@ -80,6 +80,7 @@
     "email": "Please enter a valid e-mail address",
     "minLength": "At least {{count}} characters",
     "maxLength": "At most {{count}} characters",
+    "max": "At most {{max}}",
     "hexColor": "Please enter a colour as #RRGGBB",
     "url": "Please enter a full address starting with https://",
     "integer": "Please enter a whole number",
@@ -204,6 +205,10 @@
         "balancePortal": {
           "title": "Portal balance",
           "description": "When the portal balance drops below €5 and when it is almost used up."
+        },
+        "autoTopup": {
+          "title": "Automatic top-up",
+          "description": "When automatic top-up is on but your card could not be charged or no card is saved."
         },
         "trial": {
           "title": "Starting credit",

@@ -28,6 +28,7 @@ export function firstFieldError(control: AbstractControl | null | undefined): Fi
       return { key: 'validation.minLength', params: { count: detail.requiredLength } };
     if (name === 'maxlength')
       return { key: 'validation.maxLength', params: { count: detail.requiredLength } };
+    if (name === 'max') return { key: 'validation.max', params: { max: detail.max } };
     if (name === 'server') return { key: 'validation.server', params: { message: detail } };
   }
   return { key: 'validation.invalid' };

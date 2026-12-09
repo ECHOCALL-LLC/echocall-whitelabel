@@ -656,7 +656,7 @@ export interface paths {
          * Turn automatic top-ups on or off
          * @description When the minutes or conversations already paid for run low, the amount set here is bought again automatically: from your prepaid euro balance, and when the balance is not enough your stored card is charged (at least 5 euro). Not during a trial. Turning it on needs a default card (see `list_payment_methods`): without one it is refused with 400 and `details.reason` `NO_CARD`; turning it off or changing the amounts always works. A private customer (in the EU without VAT ID and without the business confirmation) is refused with 412 and `details.reason` `CONSUMER_BUSINESS_ONLY`: such an account tops up on the billing page in the dashboard.
          *
-         *     MCP tool: `set_auto_topup` (costs money).
+         *     Not available over MCP: Sets up charges to your card that run later without anyone confirming them. Only you can agree to that, never an AI app. Use the dashboard or the API directly.
          */
         put: operations["set_auto_topup"];
         post?: never;
@@ -1764,50 +1764,9 @@ export interface paths {
          * Create an API key
          * @description Creates a key with every scope. `apiKey` is shown only in this answer, store it right away. Only an API key that itself holds every scope may do this.
          *
-         *     Not available over MCP: Creates a key with full access to your account. An AI app must never get one. Use the dashboard or the API directly..
+         *     Not available over MCP: Creates a key with full access to your account. An AI app must never get one. Use the dashboard or the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        description?: string;
-                        domainWhitelist?: string[];
-                        ipWhitelist?: string[];
-                        name: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create an API key */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                apiKey: string;
-                                id: number;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["create_api_key"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2626,7 +2585,7 @@ export interface paths {
         put?: never;
         /**
          * Submit verification
-         * @description Submits the identity, address and document proofs demanded for a regulated number. Upload the document files first and pass their identifiers in `proofs`; which document types are accepted and how many are needed comes from the requirement endpoint. The submission is forwarded to the registry and the number moves to the `pending` verification state, from where the status endpoint reports progress. A number that needs no verification is rejected with 400, and a number already approved or already awaiting review is rejected with 409, so a rejected submission must be corrected and sent again rather than duplicated.
+         * @description Submits the identity, address and document proofs demanded for a regulated number. Upload the document files first and pass their identifiers in `proofs`; which document types are accepted and how many are needed comes from the requirement endpoint. The submission is forwarded to the registry and the number moves to the `pending` verification state, from where the status endpoint reports progress. A number that needs no verification is rejected with 400, and a number already approved or already awaiting review is rejected with 409, so a rejected submission must be corrected and sent again rather than duplicated. A new submission completes the account's existing verification of the same `identityType`: identity and address are reused (identity details are updated, another address is added) and earlier documents stay, so after a rejection send only the missing documents. Personal and business verifications are kept apart.
          *
          *     MCP tool: `submit_phone_number_verification` (writes).
          */
@@ -2726,76 +2685,9 @@ export interface paths {
          * Change a connected SIP trunk
          * @description Changes the label or the SIP settings of a number you connected yourself. Only such numbers of your own account.
          *
-         *     Not available over MCP: Carries SIP or Twilio passwords, which must not pass through an AI app. Use the API directly..
+         *     Not available over MCP: Carries SIP or Twilio passwords, which must not pass through an AI app. Use the API directly.
          */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path: {
-                    /** @description phoneNumberId */
-                    phoneNumberId: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        label?: string;
-                        sipTrunk?: {
-                            inbound?: {
-                                /** @description IP addresses or ranges allowed to send calls. */
-                                allowedAddresses?: string[];
-                                allowedNumbers?: string[];
-                                /** @enum {string} */
-                                mediaEncryption?: "disabled" | "allowed" | "required";
-                                password?: string;
-                                remoteDomains?: string[];
-                                username?: string;
-                            };
-                            outbound?: {
-                                /** @description SIP address calls are sent to, e.g. sip.example.com:5060. */
-                                address: string;
-                                headers?: {
-                                    [key: string]: string;
-                                };
-                                /** @enum {string} */
-                                mediaEncryption?: "disabled" | "allowed" | "required";
-                                password?: string;
-                                /** @enum {string} */
-                                transport?: "auto" | "udp" | "tcp" | "tls";
-                                username?: string;
-                            };
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Change a connected SIP trunk */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {boolean} */
-                                updated: true;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                404: components["responses"]["NotFound"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        patch: operations["update_sip_trunk"];
         trace?: never;
     };
     "/phone-numbers/assignable-agents": {
@@ -2930,6 +2822,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/phone-numbers/sip-connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where your PBX sends SIP trunk calls
+         * @description The EchoCall SIP gateway a connected SIP trunk talks to, as the SIP trunk page in billing shows it. Your PBX sends each inbound call as an INVITE to `requestUriPattern` with the number in E.164 form including `+`, without registering. Allow `ip` for signalling and the `rtpPorts` range over UDP for media; calls from your agents to your PBX come from the same address. Numbers with `sipViaGateway` true use this gateway. When `viaGateway` is false, no gateway is in use and every other field is null.
+         *
+         *     MCP tool: `get_sip_connection` (read only).
+         */
+        get: operations["get_sip_connection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/phone-numbers/sip-trunks": {
         parameters: {
             query?: never;
@@ -2941,94 +2855,11 @@ export interface paths {
         put?: never;
         /**
          * Connect your own SIP trunk or Twilio number
-         * @description Brings a number you already have into EchoCall, as the SIP trunk page in billing does: either a SIP trunk (`provider` `sip_trunk` with `sipTrunk`) or a Twilio number (`provider` `twilio` with `twilio`). Needs a voice plan.
+         * @description Brings a number you already have into EchoCall, as the SIP trunk page in billing does: either a SIP trunk (`provider` `sip_trunk` with `sipTrunk`) or a Twilio number (`provider` `twilio` with `twilio`). While the EchoCall SIP gateway is on, a SIP trunk connects through it; `GET /phone-numbers/sip-connection` says where your PBX sends its calls. Needs a voice plan.
          *
-         *     Not available over MCP: Carries SIP or Twilio passwords, which must not pass through an AI app. Use the API directly..
+         *     Not available over MCP: Carries SIP or Twilio passwords, which must not pass through an AI app. Use the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        label: string;
-                        /** @description The number in international format, e.g. +4930123456. */
-                        phoneNumber: string;
-                        /** @enum {string} */
-                        provider: "sip_trunk" | "twilio";
-                        sipTrunk?: {
-                            inbound?: {
-                                /** @description IP addresses or ranges allowed to send calls. */
-                                allowedAddresses?: string[];
-                                allowedNumbers?: string[];
-                                /** @enum {string} */
-                                mediaEncryption?: "disabled" | "allowed" | "required";
-                                password?: string;
-                                remoteDomains?: string[];
-                                username?: string;
-                            };
-                            outbound?: {
-                                /** @description SIP address calls are sent to, e.g. sip.example.com:5060. */
-                                address: string;
-                                headers?: {
-                                    [key: string]: string;
-                                };
-                                /** @enum {string} */
-                                mediaEncryption?: "disabled" | "allowed" | "required";
-                                password?: string;
-                                /** @enum {string} */
-                                transport?: "auto" | "udp" | "tcp" | "tls";
-                                username?: string;
-                            };
-                        };
-                        supportsInbound?: boolean;
-                        supportsOutbound?: boolean;
-                        twilio?: {
-                            apiKeySecret?: string;
-                            apiKeySid?: string;
-                            regionConfig?: {
-                                /** @enum {string} */
-                                edgeLocation: "ashburn" | "dublin" | "frankfurt" | "sao-paulo" | "singapore" | "sydney" | "tokyo" | "umatilla" | "roaming";
-                                /** @enum {string} */
-                                regionId: "us1" | "ie1" | "au1";
-                                token: string;
-                            };
-                            sid: string;
-                            token: string;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Connect your own SIP trunk or Twilio number */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @description EchoCall id of the connected number. */
-                                id: number;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                409: components["responses"]["Conflict"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["import_sip_trunk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3098,56 +2929,9 @@ export interface paths {
          * Ask for your own face
          * @description Submits a face made from a video or photo of a real person. `consent` must be `true`: you confirm that the person named in `depictedPerson` agreed. The face is prepared by EchoCall and shows up with status `ready` when it can be used.
          *
-         *     Not available over MCP: Confirms that a real person agreed to their face being used. Only you can confirm that, never an AI app. Use the dashboard or the API directly..
+         *     Not available over MCP: Confirms that a real person agreed to their face being used. Only you can confirm that, never an AI app. Use the dashboard or the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        consent: true;
-                        depictedPerson: string;
-                        name: string;
-                        note?: string;
-                        /** @enum {string} */
-                        source: "video" | "photo";
-                        /** @description Where we can fetch the recording, as in the dashboard form. */
-                        uploadPath?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Ask for your own face */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                id: number;
-                                /** @enum {string} */
-                                status: "submitted";
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["submit_presence_avatar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3245,45 +3029,9 @@ export interface paths {
          * Get a new pairing code
          * @description Replaces the pairing code. The old one stops working at once. A tablet that is already paired stays paired.
          *
-         *     Not available over MCP: A pairing code lets any tablet run your assistant. An AI app must not hand one out, because text it reads could ask it to. Use the dashboard or the API directly..
+         *     Not available over MCP: A pairing code lets any tablet run your assistant. An AI app must not hand one out, because text it reads could ask it to. Use the dashboard or the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path: {
-                    /** @description deviceId */
-                    deviceId: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Get a new pairing code */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                pairingCode: string;
-                                pairingExpiresAt: string;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                404: components["responses"]["NotFound"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["rotate_presence_pairing_code"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4078,9 +3826,9 @@ export interface paths {
         put?: never;
         /**
          * Adjust a customer wallet balance
-         * @description Moves the EUR wallet balance of one customer by a signed `amount`, floored at 0, and records an `admin_adjustment` transaction plus an activity-log entry. The transaction carries the balance the wallet actually holds afterwards, read back from the account, and the response repeats it as `newBalance`. One thing to know before using a negative amount: a deduction larger than the balance is not refused, it is clamped, so the wallet lands on 0 and the difference is lost rather than reported. A customer that does not exist, or that belongs to another reseller, is reported as 404 `not_found` rather than 403, so one reseller cannot probe for the customers of another. Reseller keys only, as everywhere in this group; other keys get 403 `forbidden`.
+         * @description Moves the EUR wallet of one customer by a signed `amount` and records a transaction plus an activity-log entry. More than the balance answers 400 `insufficient_balance` (until API 1.31.0 it was floored at 0). `kind` sets the ledger type: `payment_received` (positive) and `refund` (negative) issue a document in your name and need complete company details, otherwise 409 `company_details_incomplete` before anything is booked. The customer sees the kind, never the note. A customer that does not exist, or that belongs to another reseller, is reported as 404 `not_found` rather than 403, so one reseller cannot probe for the customers of another. Reseller keys only, as everywhere in this group; other keys get 403 `forbidden`.
          *
-         *     MCP tool: `reseller_adjust_customer_balance` (costs money).
+         *     Not available over MCP: it moves money between your partner balance and a customer's balance, which only you may do.
          */
         post: operations["reseller_adjust_customer_balance"];
         delete?: never;
@@ -4100,9 +3848,9 @@ export interface paths {
         put?: never;
         /**
          * Top up a customer wallet
-         * @description Adds EUR to the prepaid wallet of one customer of the reseller and books a matching `admin_adjustment` transaction carrying the correct resulting balance, which is why this is the endpoint to prefer over the older POST /resellers/customers/{id}/balance. `amount` must be positive. No money changes hands here: collecting it from the customer is the responsibility of the reseller. A customer that does not exist, or that belongs to another reseller, is reported as 404 `not_found` rather than 403, so one reseller cannot probe for the customers of another. One quirk of the error shape here: when the body fails validation this route answers 400 with `error.message` set to the raw list of validation issues, an array rather than a string, and without `error.details`. Reseller keys only, as everywhere in this group; other keys get 403 `forbidden`.
+         * @description Adds EUR to the prepaid wallet of one customer and books a transaction. No money changes hands here: collecting it is up to the reseller. `kind` `payment_received` issues a paid invoice in your name and needs complete company details, otherwise 409 `company_details_incomplete`. A customer that does not exist, or that belongs to another reseller, is reported as 404 `not_found` rather than 403, so one reseller cannot probe for the customers of another. One quirk of the error shape here: when the body fails validation this route answers 400 with `error.message` set to the raw list of validation issues, an array rather than a string, and without `error.details`. Reseller keys only, as everywhere in this group; other keys get 403 `forbidden`.
          *
-         *     MCP tool: `reseller_top_up_customer_balance` (costs money).
+         *     Not available over MCP: it moves money between your partner balance and a customer's balance, which only you may do.
          */
         post: operations["reseller_top_up_customer_balance"];
         delete?: never;
@@ -4122,9 +3870,9 @@ export interface paths {
         put?: never;
         /**
          * Deduct from a customer wallet
-         * @description Takes EUR off the prepaid wallet of one customer of the reseller and books a matching negative `admin_adjustment` transaction. `amount` must be positive, and it is refused rather than clamped when it exceeds the current balance: that case answers 400 with `error.code` `insufficient_balance` and a message naming the amount available. A customer that does not exist, or that belongs to another reseller, is reported as 404 `not_found` rather than 403, so one reseller cannot probe for the customers of another. One quirk of the error shape here: when the body fails validation this route answers 400 with `error.message` set to the raw list of validation issues, an array rather than a string, and without `error.details`. Reseller keys only, as everywhere in this group; other keys get 403 `forbidden`.
+         * @description Takes EUR off the prepaid wallet of one customer and books a transaction. More than the balance answers 400 `insufficient_balance` with the amount available. `kind` `refund` issues a credit note in your name and needs complete company details, otherwise 409 `company_details_incomplete`. A customer that does not exist, or that belongs to another reseller, is reported as 404 `not_found` rather than 403, so one reseller cannot probe for the customers of another. One quirk of the error shape here: when the body fails validation this route answers 400 with `error.message` set to the raw list of validation issues, an array rather than a string, and without `error.details`. Reseller keys only, as everywhere in this group; other keys get 403 `forbidden`.
          *
-         *     MCP tool: `reseller_deduct_customer_balance` (costs money).
+         *     Not available over MCP: it moves money between your partner balance and a customer's balance, which only you may do.
          */
         post: operations["reseller_deduct_customer_balance"];
         delete?: never;
@@ -4679,7 +4427,7 @@ export interface paths {
         put?: never;
         /**
          * Import a number the reseller already owns
-         * @description Brings a number the reseller holds with its own carrier onto the platform, instead of buying one from the number marketplace. Two provider styles are accepted: a SIP trunk, where the inbound and outbound trunk configuration including registrar credentials is passed in the `sipTrunk` object, and a hosted carrier account, where the account identifier and token are passed in the object named after the second `provider` value. The number is registered with the voice engine first and only then stored locally, booked under the calling reseller with the calling user as owner, so a failure at the engine leaves no local record behind. The response status is 201 and carries both the external and the local identifier. When the platform has no master voice engine credential configured the answer is 412 `precondition_failed`. A body that fails validation answers 400 with `error.code` set to `validation_error` and `error.message` carrying the raw list of validation issues as an array of objects, not as a human-readable string. Requires a reseller-owned API key.
+         * @description Brings a number the reseller holds with its own carrier onto the platform, instead of buying one from the number marketplace. Two provider styles are accepted: a SIP trunk, where the inbound and outbound trunk configuration including registrar credentials is passed in the `sipTrunk` object, and a hosted carrier account, where the account identifier and token are passed in the object named after the second `provider` value. The number is registered with the voice engine first and only then stored locally, booked under the calling reseller with the calling user as owner, so a failure at the engine leaves no local record behind. While the SIP gateway is on (GET /phone-numbers/sip-connection reports `viaGateway` true), a SIP trunk connects through it: the PBX sends its calls to the gateway, and the number reports `sipViaGateway` true. The response status is 201 and carries both the external and the local identifier. When the platform has no master voice engine credential configured the answer is 412 `precondition_failed`. A body that fails validation answers 400 with `error.code` set to `validation_error` and `error.message` carrying the raw list of validation issues as an array of objects, not as a human-readable string. Requires a reseller-owned API key.
          *
          *     MCP tool: `reseller_import_phone_number` (writes).
          */
@@ -5242,58 +4990,9 @@ export interface paths {
          * Set up your mail server
          * @description Saves your mail server. Leave out `password` to keep the stored one.
          *
-         *     Not available over MCP: Takes the password of your mail server. An AI app must never see it. Use the dashboard or the API directly..
+         *     Not available over MCP: Takes the password of your mail server. An AI app must never see it. Use the dashboard or the API directly.
          */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        connectionTimeout?: number;
-                        /** Format: email */
-                        fromEmail: string;
-                        fromName: string;
-                        greetingTimeout?: number;
-                        host: string;
-                        ignoreTLS: boolean;
-                        isActive: boolean;
-                        password?: string;
-                        port: number;
-                        rejectUnauthorized: boolean;
-                        requireTLS: boolean;
-                        secure: boolean;
-                        socketTimeout?: number;
-                        username: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Set up your mail server */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {boolean} */
-                                saved: true;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        put: operations["set_reseller_smtp"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5336,60 +5035,9 @@ export interface paths {
          * Test mail server settings
          * @description Connects to the mail server with these settings without saving them. The result is stored with your saved server.
          *
-         *     Not available over MCP: Takes the password of your mail server. An AI app must never see it. Use the dashboard or the API directly..
+         *     Not available over MCP: Takes the password of your mail server. An AI app must never see it. Use the dashboard or the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        fromEmail: string;
-                        fromName: string;
-                        host: string;
-                        ignoreTLS: boolean;
-                        password: string;
-                        port: number;
-                        rejectUnauthorized: boolean;
-                        requireTLS: boolean;
-                        secure: boolean;
-                        username: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Test mail server settings */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /**
-                                 * @description Only when success is false: why the test failed. auth: user name or password refused. host_not_found: the server name does not resolve. host_blocked: the server is not publicly reachable (internal addresses are not allowed). refused: the port refused the connection. timeout: no answer. tls: the encryption does not match the port. certificate: the certificate is invalid or expired. sender_rejected or recipient_rejected: the server refused that address. not_configured: no active mail server is saved. no_template: no template for this event and language. unknown: any other reason.
-                                 * @enum {string}
-                                 */
-                                code?: "auth" | "host_not_found" | "host_blocked" | "refused" | "timeout" | "tls" | "certificate" | "sender_rejected" | "recipient_rejected" | "not_configured" | "no_template" | "unknown";
-                                /** @description A fixed English sentence for the result. */
-                                message?: string | null;
-                                success: boolean;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["test_reseller_smtp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5669,143 +5317,9 @@ export interface paths {
          * Invite a team member
          * @description Sends an invitation by email. It is valid for 7 days and gives the rights set here once accepted.
          *
-         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly..
+         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        email: string;
-                        /** @description Per dashboard page, whether the member may view and edit it. */
-                        permissions: {
-                            billing: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            calendar: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            chatbots: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            developerPortal: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            integrations: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            knowledgeBase: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            presence: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            support: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            voiceAgents: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                        };
-                        /** @description Per partner page, whether the member may view and edit it. Partner accounts only. */
-                        resellerPermissions?: {
-                            resellerAnalytics: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerCredits: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerCustomers: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerDashboard: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerLanguageManagement: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerPhoneNumbers: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerPlans: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerPricing: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerSettings: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerSmtpSettings: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerSubscriptions: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerTickets: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerTransactions: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Invite a team member */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                emailSent: boolean;
-                                id: number;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                409: components["responses"]["Conflict"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["invite_team_member"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5875,55 +5389,9 @@ export interface paths {
          * Add a live chat staff member
          * @description Adds a person who can sign in with a code sent to this email and answer your live chats.
          *
-         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly..
+         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly.
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: uri */
-                        avatarUrl?: string;
-                        /** Format: email */
-                        email: string;
-                        name: string;
-                        /**
-                         * @description `owner` may manage the other staff in the live chat app. Default `agent`.
-                         * @enum {string}
-                         */
-                        role?: "owner" | "agent";
-                    };
-                };
-            };
-            responses: {
-                /** @description Add a live chat staff member */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                id: number;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        post: operations["create_live_chat_agent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5970,54 +5438,9 @@ export interface paths {
          * Change email or role of live chat staff
          * @description Changes the sign-in email or the role of a live chat staff member.
          *
-         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly..
+         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly.
          */
-        put: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path: {
-                    /** @description agentId */
-                    agentId: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** Format: email */
-                        email?: string;
-                        /** @enum {string} */
-                        role?: "owner" | "agent";
-                    };
-                };
-            };
-            responses: {
-                /** @description Change email or role of live chat staff */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {boolean} */
-                                updated: true;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                404: components["responses"]["NotFound"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        put: operations["update_live_chat_agent_access"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6114,144 +5537,9 @@ export interface paths {
          * Change what a team member may do
          * @description Sets the pages a member may view and edit. Without edit rights on the developer portal, the member's API keys and connected apps stop working.
          *
-         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly..
+         *     Not available over MCP: Gives a person access to your account. An AI app must not decide that, because text it reads could ask it to. Use the dashboard or the API directly.
          */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
-                    "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
-                };
-                path: {
-                    /** @description memberId */
-                    memberId: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Per dashboard page, whether the member may view and edit it. */
-                        permissions: {
-                            billing: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            calendar: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            chatbots: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            developerPortal: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            integrations: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            knowledgeBase: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            presence: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            support: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            voiceAgents: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                        };
-                        /** @description Per partner page, whether the member may view and edit it. Partner accounts only. */
-                        resellerPermissions?: {
-                            resellerAnalytics: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerCredits: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerCustomers: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerDashboard: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerLanguageManagement: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerPhoneNumbers: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerPlans: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerPricing: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerSettings: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerSmtpSettings: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerSubscriptions: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerTickets: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                            resellerTransactions: {
-                                edit: boolean;
-                                view: boolean;
-                            };
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Change what a team member may do */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            data: {
-                                /** @enum {boolean} */
-                                updated: true;
-                            };
-                        };
-                    };
-                };
-                400: components["responses"]["ValidationError"];
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["InsufficientScope"];
-                404: components["responses"]["NotFound"];
-                429: components["responses"]["RateLimited"];
-                500: components["responses"]["InternalError"];
-            };
-        };
+        patch: operations["update_team_member"];
         trace?: never;
     };
     "/tickets": {
@@ -6451,7 +5739,7 @@ export interface paths {
         };
         /**
          * List your warning mail settings
-         * @description Which warning mails your account gets and how often, as in the notification settings of the dashboard. One entry per warning that can reach you: `balance` (balance runs low; for a partner, `partner` true, the partner balance), `trial` (starting credit runs out), `numbers` (phone number documents or renewal), `integrations` (a connected service stopped working), for partners `customer_orders` (a customer could not buy a number, plan or credit). `interval` is `event`, `daily`, `weekly` or `off`; every warning is `off` until switched on. Tickets, sign in codes and security mails always arrive and are not listed. Change one with `set_warning_mail`. Owner only, a team member gets 403.
+         * @description Which warning mails your account gets and how often, as in the notification settings of the dashboard. One entry per warning that can reach you: `balance` (balance runs low; for a partner, `partner` true, the partner balance), `auto_topup` (automatic top up is on but the card could not be charged or none is saved; not for private customers), `trial` (starting credit runs out), `numbers` (phone number documents or renewal), `integrations` (a connected service stopped working), for partners `customer_orders` (a customer could not buy a number, plan or credit). `interval` is `event`, `daily`, `weekly` or `off`; every warning is `off` until switched on, except `numbers`, which starts on `event` and can be switched off. Tickets, sign in codes and security mails always arrive and are not listed. Change one with `set_warning_mail`. Owner only, a team member gets 403.
          *
          *     MCP tool: `get_warning_mail_settings` (read only).
          */
@@ -8432,6 +7720,8 @@ export interface components {
              * @description When the number was bought.
              */
             purchasedAt?: string | null;
+            /** @description Whether this connected SIP trunk runs through the EchoCall SIP gateway. When true, the PBX sends its calls to the gateway from GET /phone-numbers/sip-connection. */
+            sipViaGateway?: boolean;
             /** @description Lifecycle state of the number, for example `active` or `cancelled`. */
             status: string;
             /** @description Whether the number can receive calls. */
@@ -13953,6 +13243,48 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    create_api_key: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string;
+                    domainWhitelist?: string[];
+                    ipWhitelist?: string[];
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Create an API key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            apiKey: string;
+                            id: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     delete_api_key: {
         parameters: {
             query?: never;
@@ -15926,6 +15258,74 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    update_sip_trunk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description phoneNumberId */
+                phoneNumberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label?: string;
+                    sipTrunk?: {
+                        inbound?: {
+                            /** @description IP addresses or ranges allowed to send calls. */
+                            allowedAddresses?: string[];
+                            allowedNumbers?: string[];
+                            /** @enum {string} */
+                            mediaEncryption?: "disabled" | "allowed" | "required";
+                            password?: string;
+                            remoteDomains?: string[];
+                            username?: string;
+                        };
+                        outbound?: {
+                            /** @description SIP address calls are sent to, e.g. sip.example.com:5060. */
+                            address: string;
+                            headers?: {
+                                [key: string]: string;
+                            };
+                            /** @enum {string} */
+                            mediaEncryption?: "disabled" | "allowed" | "required";
+                            password?: string;
+                            /** @enum {string} */
+                            transport?: "auto" | "udp" | "tcp" | "tls";
+                            username?: string;
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Change a connected SIP trunk */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            updated: true;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     list_assignable_agents: {
         parameters: {
             query?: never;
@@ -16229,6 +15629,138 @@ export interface operations {
             };
         };
     };
+    get_sip_connection: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where your PBX sends SIP trunk calls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Host name of the gateway, e.g. sip.echocall.de. */
+                            host?: string | null;
+                            /** @description Public IP address of the gateway, for allow lists. Signalling and media to and from EchoCall use only this address. */
+                            ip?: string | null;
+                            /** @description Always false: the gateway takes calls without SIP registration. */
+                            registration?: boolean | null;
+                            /** @description Request-URI of an inbound call; replace {phoneNumber} with the number in E.164 form including +. */
+                            requestUriPattern?: string | null;
+                            /** @description UDP port range for media (RTP), e.g. 20000-20999. */
+                            rtpPorts?: string | null;
+                            /** @description SIP port for TLS. */
+                            tlsPort?: number | null;
+                            transports?: ("udp" | "tcp" | "tls")[] | null;
+                            /** @description SIP port for UDP and TCP. */
+                            udpTcpPort?: number | null;
+                            /** @description Whether SIP trunks connect through the EchoCall SIP gateway. */
+                            viaGateway: boolean;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    import_sip_trunk: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label: string;
+                    /** @description The number in international format, e.g. +4930123456. */
+                    phoneNumber: string;
+                    /** @enum {string} */
+                    provider: "sip_trunk" | "twilio";
+                    sipTrunk?: {
+                        inbound?: {
+                            /** @description IP addresses or ranges allowed to send calls. */
+                            allowedAddresses?: string[];
+                            allowedNumbers?: string[];
+                            /** @enum {string} */
+                            mediaEncryption?: "disabled" | "allowed" | "required";
+                            password?: string;
+                            remoteDomains?: string[];
+                            username?: string;
+                        };
+                        outbound?: {
+                            /** @description SIP address calls are sent to, e.g. sip.example.com:5060. */
+                            address: string;
+                            headers?: {
+                                [key: string]: string;
+                            };
+                            /** @enum {string} */
+                            mediaEncryption?: "disabled" | "allowed" | "required";
+                            password?: string;
+                            /** @enum {string} */
+                            transport?: "auto" | "udp" | "tcp" | "tls";
+                            username?: string;
+                        };
+                    };
+                    supportsInbound?: boolean;
+                    supportsOutbound?: boolean;
+                    twilio?: {
+                        apiKeySecret?: string;
+                        apiKeySid?: string;
+                        regionConfig?: {
+                            /** @enum {string} */
+                            edgeLocation: "ashburn" | "dublin" | "frankfurt" | "sao-paulo" | "singapore" | "sydney" | "tokyo" | "umatilla" | "roaming";
+                            /** @enum {string} */
+                            regionId: "us1" | "ie1" | "au1";
+                            token: string;
+                        };
+                        sid: string;
+                        token: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Connect your own SIP trunk or Twilio number */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description EchoCall id of the connected number. */
+                            id: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     get_presence_allowance: {
         parameters: {
             query?: never;
@@ -16364,6 +15896,54 @@ export interface operations {
                                 /** @enum {string} */
                                 status: "ready" | "submitted" | "rejected";
                             }[];
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    submit_presence_avatar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {boolean} */
+                    consent: true;
+                    depictedPerson: string;
+                    name: string;
+                    note?: string;
+                    /** @enum {string} */
+                    source: "video" | "photo";
+                    /** @description Where we can fetch the recording, as in the dashboard form. */
+                    uploadPath?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Ask for your own face */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            /** @enum {string} */
+                            status: "submitted";
                         };
                     };
                 };
@@ -16626,6 +16206,43 @@ export interface operations {
             403: components["responses"]["InsufficientScope"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    rotate_presence_pairing_code: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description deviceId */
+                deviceId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get a new pairing code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pairingCode: string;
+                            pairingExpiresAt: string;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -18089,24 +17706,37 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description The signed EUR amount to apply and the reason recorded against it. */
+        /** @description Signed amount, internal note, optional kind and reference. */
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Signed EUR amount, not 0, at most 100000 either way. */
                     amount: number;
+                    /**
+                     * @description payment_received (+, paid invoice), goodwill (+), refund (-, credit note) or correction (default, either sign).
+                     * @enum {string}
+                     */
+                    kind?: "payment_received" | "goodwill" | "refund" | "correction";
+                    /** @description Internal note; the customer never sees it. */
                     reason: string;
+                    /** @description Optional payment reference, printed on the document. */
+                    reference?: string;
                 };
             };
         };
         responses: {
-            /** @description The wallet was adjusted. */
+            /** @description The wallet was booked. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description The EUR balance the wallet holds after the adjustment. */
+                        /** @description True when the booking stands but its document failed; create it under invoices. */
+                        documentFailed: boolean;
+                        /** @description Your invoice or credit note for a payment_received or refund, else null. */
+                        invoiceId: number | null;
+                        /** @description Wallet balance in EUR after the booking. */
                         newBalance: number;
                         /** @description Always true. */
                         success: boolean;
@@ -18117,6 +17747,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["InsufficientScope"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -18131,12 +17762,21 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description The positive EUR amount to add, and an optional note stored on the transaction. Without a note a default one naming the amount is written. */
+        /** @description Positive amount, optional internal note, kind and reference. */
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description EUR, above 0, at most 100000. */
                     amount: number;
+                    /** @description Internal note; the customer never sees it. */
                     description?: string;
+                    /**
+                     * @description payment_received (paid invoice), goodwill or correction (default).
+                     * @enum {string}
+                     */
+                    kind?: "payment_received" | "goodwill" | "correction";
+                    /** @description Optional payment reference, printed on the document. */
+                    reference?: string;
                 };
             };
         };
@@ -18148,7 +17788,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Wallet balance in EUR after the top-up. */
+                        /** @description True when the booking stands but its document failed; create it under invoices. */
+                        documentFailed: boolean;
+                        /** @description Your invoice or credit note for a payment_received or refund, else null. */
+                        invoiceId: number | null;
+                        /** @description Wallet balance in EUR after the booking. */
                         newBalance: number;
                         /** @description Always true. */
                         success: boolean;
@@ -18159,6 +17803,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["InsufficientScope"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -18173,12 +17818,21 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description The positive EUR amount to deduct, and an optional note stored on the transaction. */
+        /** @description Positive amount, optional internal note, kind and reference. */
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description EUR, above 0, at most 100000. */
                     amount: number;
+                    /** @description Internal note; the customer never sees it. */
                     description?: string;
+                    /**
+                     * @description refund (credit note) or correction (default).
+                     * @enum {string}
+                     */
+                    kind?: "refund" | "correction";
+                    /** @description Optional payment reference, printed on the document. */
+                    reference?: string;
                 };
             };
         };
@@ -18190,7 +17844,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Wallet balance in EUR after the deduction. */
+                        /** @description True when the booking stands but its document failed; create it under invoices. */
+                        documentFailed: boolean;
+                        /** @description Your invoice or credit note for a payment_received or refund, else null. */
+                        invoiceId: number | null;
+                        /** @description Wallet balance in EUR after the booking. */
                         newBalance: number;
                         /** @description Always true. */
                         success: boolean;
@@ -18201,6 +17859,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["InsufficientScope"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -20979,6 +20638,56 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    set_reseller_smtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    connectionTimeout?: number;
+                    /** Format: email */
+                    fromEmail: string;
+                    fromName: string;
+                    greetingTimeout?: number;
+                    host: string;
+                    ignoreTLS: boolean;
+                    isActive: boolean;
+                    password?: string;
+                    port: number;
+                    rejectUnauthorized: boolean;
+                    requireTLS: boolean;
+                    secure: boolean;
+                    socketTimeout?: number;
+                    username: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Set up your mail server */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            saved: true;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     get_reseller_effective_smtp: {
         parameters: {
             query?: never;
@@ -21001,6 +20710,58 @@ export interface operations {
                             host?: string | null;
                             /** @enum {string} */
                             source: "reseller" | "platform" | "none";
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    test_reseller_smtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    fromEmail: string;
+                    fromName: string;
+                    host: string;
+                    ignoreTLS: boolean;
+                    password: string;
+                    port: number;
+                    rejectUnauthorized: boolean;
+                    requireTLS: boolean;
+                    secure: boolean;
+                    username: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Test mail server settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /**
+                             * @description Only when success is false: why the test failed. auth: user name or password refused. host_not_found: the server name does not resolve. host_blocked: the server is not publicly reachable (internal addresses are not allowed). refused: the port refused the connection. timeout: no answer. tls: the encryption does not match the port. certificate: the certificate is invalid or expired. sender_rejected or recipient_rejected: the server refused that address. not_configured: no active mail server is saved. no_template: no template for this event and language. unknown: any other reason.
+                             * @enum {string}
+                             */
+                            code?: "auth" | "host_not_found" | "host_blocked" | "refused" | "timeout" | "tls" | "certificate" | "sender_rejected" | "recipient_rejected" | "not_configured" | "no_template" | "unknown";
+                            /** @description A fixed English sentence for the result. */
+                            message?: string | null;
+                            success: boolean;
                         };
                     };
                 };
@@ -21833,6 +21594,141 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    invite_team_member: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    /** @description Per dashboard page, whether the member may view and edit it. */
+                    permissions: {
+                        billing: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        calendar: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        chatbots: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        developerPortal: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        integrations: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        knowledgeBase: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        presence: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        support: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        voiceAgents: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                    };
+                    /** @description Per partner page, whether the member may view and edit it. Partner accounts only. */
+                    resellerPermissions?: {
+                        resellerAnalytics: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerCredits: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerCustomers: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerDashboard: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerLanguageManagement: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerPhoneNumbers: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerPlans: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerPricing: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerSettings: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerSmtpSettings: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerSubscriptions: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerTickets: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerTransactions: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Invite a team member */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            emailSent: boolean;
+                            id: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     revoke_team_invite: {
         parameters: {
             query?: never;
@@ -21950,6 +21846,53 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    create_live_chat_agent: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    avatarUrl?: string;
+                    /** Format: email */
+                    email: string;
+                    name: string;
+                    /**
+                     * @description `owner` may manage the other staff in the live chat app. Default `agent`.
+                     * @enum {string}
+                     */
+                    role?: "owner" | "agent";
+                };
+            };
+        };
+        responses: {
+            /** @description Add a live chat staff member */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     delete_live_chat_agent: {
         parameters: {
             query?: never;
@@ -22012,6 +21955,52 @@ export interface operations {
         };
         responses: {
             /** @description Change a live chat staff member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            updated: true;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    update_live_chat_agent_access: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description agentId */
+                agentId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email?: string;
+                    /** @enum {string} */
+                    role?: "owner" | "agent";
+                };
+            };
+        };
+        responses: {
+            /** @description Change email or role of live chat staff */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -22193,6 +22182,142 @@ export interface operations {
                         data: {
                             /** @enum {boolean} */
                             removed: true;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    update_team_member: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description memberId */
+                memberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Per dashboard page, whether the member may view and edit it. */
+                    permissions: {
+                        billing: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        calendar: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        chatbots: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        developerPortal: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        integrations: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        knowledgeBase: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        presence: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        support: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        voiceAgents: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                    };
+                    /** @description Per partner page, whether the member may view and edit it. Partner accounts only. */
+                    resellerPermissions?: {
+                        resellerAnalytics: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerCredits: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerCustomers: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerDashboard: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerLanguageManagement: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerPhoneNumbers: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerPlans: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerPricing: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerSettings: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerSmtpSettings: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerSubscriptions: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerTickets: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                        resellerTransactions: {
+                            edit: boolean;
+                            view: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Change what a team member may do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            updated: true;
                         };
                     };
                 };
@@ -22614,7 +22739,7 @@ export interface operations {
                             partner: boolean;
                             settings: {
                                 /** @enum {string} */
-                                category: "balance" | "trial" | "numbers" | "integrations" | "customer_orders";
+                                category: "balance" | "auto_topup" | "trial" | "numbers" | "integrations" | "customer_orders";
                                 /** @enum {string} */
                                 interval: "event" | "daily" | "weekly" | "off";
                             }[];
@@ -22638,7 +22763,7 @@ export interface operations {
             };
             path: {
                 /** @description category */
-                category: "balance" | "trial" | "numbers" | "integrations" | "customer_orders";
+                category: "balance" | "auto_topup" | "trial" | "numbers" | "integrations" | "customer_orders";
             };
             cookie?: never;
         };
@@ -22660,7 +22785,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            category: "balance" | "trial" | "numbers" | "integrations" | "customer_orders";
+                            category: "balance" | "auto_topup" | "trial" | "numbers" | "integrations" | "customer_orders";
                             /** @enum {string} */
                             interval: "event" | "daily" | "weekly" | "off";
                         };

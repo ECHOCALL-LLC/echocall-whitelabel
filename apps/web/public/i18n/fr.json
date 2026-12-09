@@ -80,6 +80,7 @@
     "email": "Veuillez saisir une adresse e-mail valide",
     "minLength": "Au moins {{count}} caractères",
     "maxLength": "Au plus {{count}} caractères",
+    "max": "Au plus {{max}}",
     "hexColor": "Veuillez saisir une couleur au format #RRGGBB",
     "url": "Veuillez saisir une adresse complète commençant par https://",
     "integer": "Veuillez saisir un nombre entier",
@@ -204,6 +205,10 @@
         "balancePortal": {
           "title": "Solde du portail",
           "description": "Lorsque le solde du portail passe sous 5 € et lorsqu'il est presque épuisé."
+        },
+        "autoTopup": {
+          "title": "Recharge automatique",
+          "description": "Lorsque la recharge automatique est activée mais que votre carte n'a pas pu être débitée ou qu'aucune carte n'est enregistrée."
         },
         "trial": {
           "title": "Crédit de départ",

@@ -19,6 +19,9 @@ export interface BalanceDialogResult {
   description: string;
 }
 
+/** The largest amount the service books in one movement. */
+export const MAX_BOOKING = 100000;
+
 /**
  * Asks for the amount to move and the reason for it. The reason is required
  * because it is what the customer and a later reader of the ledger see; the
@@ -56,6 +59,7 @@ export interface BalanceDialogResult {
               inputmode="decimal"
               step="0.01"
               min="0.01"
+              [max]="maxBooking"
               formControlName="amount"
               data-testid="amount"
             />
@@ -89,10 +93,12 @@ export interface BalanceDialogResult {
 })
 export class BalanceDialogComponent {
   readonly data = inject<BalanceDialogData>(MAT_DIALOG_DATA);
+  readonly maxBooking = MAX_BOOKING;
   private readonly ref = inject<MatDialogRef<BalanceDialogComponent, BalanceDialogResult>>(MatDialogRef);
 
   readonly form = inject(NonNullableFormBuilder).group({
-    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    // The service books at most 100000 per call (API 1.31).
+    amount: [null as number | null, [Validators.required, Validators.min(0.01), Validators.max(MAX_BOOKING)]],
     description: ['', [Validators.required, Validators.maxLength(200)]],
   });
 
