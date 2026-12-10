@@ -699,7 +699,7 @@ export interface paths {
         put?: never;
         /**
          * Top up the balance
-         * @description Charges one of your stored cards right away and adds the amount to your prepaid euro balance; this cannot be undone over the API. `amountEur` is net and at least 5 euro: the balance carries no VAT, VAT is charged when the balance is used. The balance pays for every minute and conversation on pay as you go, and for orders placed with `place_order` and payment method `balance`. To buy a plan or add-on directly use `place_order`; for automatic refills of minutes and conversations use `set_auto_topup`. `paymentMethodId` is an `id` from `list_payment_methods`. Refused with 400 when the card holder has to confirm the payment (top up in the dashboard then), when top ups are not available for your account or when the payment fails. Returns the new balance. A private customer (in the EU without VAT ID and without the business confirmation) is refused with 412 and `details.reason` `CONSUMER_BUSINESS_ONLY`: such an account tops up on the billing page in the dashboard.
+         * @description Charges one of your stored cards right away and adds the amount to your prepaid euro balance; this cannot be undone over the API. `amountEur` is net and at least 5 euro: the balance carries no VAT, VAT is charged when the balance is used. The balance pays for every minute and conversation on pay as you go, and for orders placed with `place_order` and payment method `balance`. To buy a plan or add-on directly use `place_order`; for automatic refills of minutes and conversations use `set_auto_topup`. `paymentMethodId` is an `id` from `list_payment_methods`. Refused with 400 and `details.reason` `TOPUP_NEEDS_PAYG` while the account is still in its free trial or has no plan: start pay as you go first with `start_pay_as_you_go`. Also refused with 400 when the card holder has to confirm the payment (top up in the dashboard then), when top ups are not available for your account or when the payment fails. Returns the new balance. A private customer (in the EU without VAT ID and without the business confirmation) is refused with 412 and `details.reason` `CONSUMER_BUSINESS_ONLY`: such an account tops up on the billing page in the dashboard.
          *
          *     MCP tool: `deposit_balance` (costs money).
          */
@@ -874,7 +874,7 @@ export interface paths {
         put?: never;
         /**
          * Start pay as you go
-         * @description Moves voice and chat to pay as you go: no monthly price and no term, every minute and conversation is paid from the prepaid euro balance (top it up with `deposit_balance`). A running plan for voice or chat ends here; the minutes and conversations it still holds carry over. An account already on pay as you go stays as it is, so calling this again changes nothing. A plan renewed by card subscription is left as it is and reported as `stripe_backed`. Refused with 400 and `details.reason` `TRIAL_RUNNING` while the trial runs (the account moves over by itself when the trial ends), `NOT_DIRECT` for customers of a reseller (their reseller sets their plans) and `SIGNUP_REVIEW_PENDING` while the sign-up is still being reviewed.
+         * @description Moves voice and chat to pay as you go: no monthly price and no term, every minute and conversation is paid from the prepaid euro balance (top it up with `deposit_balance`). A running plan for voice or chat ends here; the minutes and conversations it still holds carry over. An account already on pay as you go stays as it is, so calling this again changes nothing. A plan renewed by card subscription is left as it is and reported as `stripe_backed`. During the free trial this ends the trial now: what is left of the free minutes and conversations stays until the day the trial would have ended, and the balance can be topped up from then on (`deposit_balance` is refused with `TOPUP_NEEDS_PAYG` before). A sign-up that is still being reviewed can start it too, without free credit. Refused with 400 and `details.reason` `NOT_DIRECT` for customers of a reseller (their reseller sets their plans).
          *
          *     MCP tool: `start_pay_as_you_go` (irreversible).
          */
@@ -8670,6 +8670,21 @@ export interface components {
                 /** @description VAT id, null when none is saved. */
                 vatId: string | null;
             } | null;
+            /**
+             * @description How the account is billed right now: `trial` the free trial runs, `payg` pay as you go from the prepaid balance, `plan` an older paid package still runs, `none` no plan runs (start pay as you go under Billing).
+             * @enum {string}
+             */
+            billingMode?: "trial" | "payg" | "plan" | "none";
+            /** @description The free EchoCall Crew package (personal AI agents at crew.echocall.de). Booking it under Billing starts pay as you go. */
+            crew?: {
+                /**
+                 * Format: date-time
+                 * @description When it was booked (ISO 8601), null when it is not.
+                 */
+                activatedAt: string | null;
+                /** @description True when the package is booked. Always false for partners and their customers, who cannot book it yet. */
+                active: boolean;
+            };
             /** @description Preferred interface language. */
             defaultLanguage?: string | null;
             /**

@@ -69,7 +69,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The typed client was regenerated from API version 1.37.0. 1.35.0 and 1.36.0 add single
+- The typed client was regenerated from API version 1.38.0. 1.38.0 adds the billing mode
+  and the Crew package to the profile (`GET /users/me`) and refuses a top-up of a direct
+  customer during the free trial with `TOPUP_NEEDS_PAYG`; partner accounts and the portal
+  are not affected. 1.35.0 and 1.36.0 add single
   calls (`POST /calls`) and actions of connected integrations, which the portal does not
   offer yet, and from 1.37.0 on campaigns and single calls reach every country and refuse
   a list with a blocked number as a whole with `invalid_recipients`, naming the rows.
