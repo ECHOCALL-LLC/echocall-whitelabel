@@ -40,6 +40,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- An agent or chatbot created in the service's own dashboard opened with an empty language
+  model field: the service stores `echocall-voice` and `echocall-smart` lowercase, the select
+  offered another casing. The select uses the lowercase ids now and maps a stored value in
+  any casing onto them.
 - A test call or voice sample that could not start showed only the generic error. The
   portal now says what went wrong: the agent has not been saved yet, a test call is already
   running on the account, no voice minutes are left, or the service is not available right
@@ -69,7 +73,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The typed client was regenerated from API version 1.38.0. 1.38.0 adds the billing mode
+- The typed client was regenerated from API version 1.39.0. 1.39.0 stores and answers the
+  language models lowercase and lists, reads and changes only the phone numbers the account
+  owns. 1.38.0 adds the billing mode
   and the Crew package to the profile (`GET /users/me`) and refuses a top-up of a direct
   customer during the free trial with `TOPUP_NEEDS_PAYG`; partner accounts and the portal
   are not affected. 1.35.0 and 1.36.0 add single

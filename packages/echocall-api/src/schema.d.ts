@@ -6204,7 +6204,7 @@ export interface components {
             id: string;
             /** @description Primary BCP-47 language code. */
             language?: string;
-            /** @description Identifier of the language model behind the agent. */
+            /** @description The language model behind the agent: `echocall-voice` (fast conversation) or `echocall-smart` (more knowledge), always lowercase. */
             llmModel?: string | null;
             /** @description Cap on the length of a single generated reply. */
             maxTokens?: number | null;
@@ -6618,7 +6618,7 @@ export interface components {
             id: number;
             /** @description Primary BCP-47 language code. */
             language?: string;
-            /** @description Identifier of the language model behind the chatbot. */
+            /** @description The language model behind the chatbot: `echocall-smart` (more knowledge) or `echocall-voice` (fast conversation), always lowercase. */
             llmModel?: string | null;
             /**
              * Format: uri
@@ -6895,8 +6895,8 @@ export interface components {
             /** @description ISO 639-1 language code (e.g., "en", "de"). This determines the base model and pronunciation rules. */
             language: string;
             /**
-             * @description The advanced LLM "brain" powering the agent. Options: EchoCall-Voice, EchoCall-Smart.
-             * @default EchoCall-Voice
+             * @description `echocall-voice` (default) or `echocall-smart`, any casing.
+             * @default echocall-voice
              */
             llmModel: string;
             /**
@@ -7003,8 +7003,8 @@ export interface components {
              */
             language: string;
             /**
-             * @description The LLM brain powering the chat. Options: EchoCall-Smart, EchoCall-Voice.
-             * @default EchoCall-Smart
+             * @description `echocall-smart` (default) or `echocall-voice`, any casing.
+             * @default echocall-smart
              */
             llmModel: string;
             /**
@@ -8476,7 +8476,7 @@ export interface components {
             firstMessage?: string;
             /** @description ISO 639-1 language code */
             language?: string;
-            /** @description LLM Model to use */
+            /** @description `echocall-voice` (default) or `echocall-smart`, any casing. */
             llmModel?: string;
             /** @description Max tokens per response */
             maxTokens?: number;
@@ -8552,7 +8552,7 @@ export interface components {
             greeting?: string;
             /** @description Primary language for the chatbot (ISO 639-1). Affects NLP and default greetings. */
             language?: string;
-            /** @description LLM Model for the brain */
+            /** @description `echocall-smart` (default) or `echocall-voice`, any casing. */
             llmModel?: string;
             /**
              * Format: uri
@@ -8971,8 +8971,8 @@ export interface operations {
                     /** @description ISO 639-1 language code (e.g., "en", "de"). This determines the base model and pronunciation rules. */
                     language: string;
                     /**
-                     * @description The advanced LLM "brain" powering the agent. Options: EchoCall-Voice, EchoCall-Smart.
-                     * @default EchoCall-Voice
+                     * @description `echocall-voice` (default) or `echocall-smart`, any casing.
+                     * @default echocall-voice
                      */
                     llmModel?: string;
                     /**
@@ -9185,7 +9185,7 @@ export interface operations {
                     firstMessage?: string;
                     /** @description ISO 639-1 language code */
                     language?: string;
-                    /** @description LLM Model to use */
+                    /** @description `echocall-voice` (default) or `echocall-smart`, any casing. */
                     llmModel?: string;
                     /** @description Max tokens per response */
                     maxTokens?: number;
@@ -12127,8 +12127,8 @@ export interface operations {
                      */
                     language?: string;
                     /**
-                     * @description The LLM brain powering the chat. Options: EchoCall-Smart, EchoCall-Voice.
-                     * @default EchoCall-Smart
+                     * @description `echocall-smart` (default) or `echocall-voice`, any casing.
+                     * @default echocall-smart
                      */
                     llmModel?: string;
                     /**
@@ -12321,7 +12321,7 @@ export interface operations {
                     greeting?: string;
                     /** @description Primary language for the chatbot (ISO 639-1). Affects NLP and default greetings. */
                     language?: string;
-                    /** @description LLM Model for the brain */
+                    /** @description `echocall-smart` (default) or `echocall-voice`, any casing. */
                     llmModel?: string;
                     /**
                      * Format: uri
