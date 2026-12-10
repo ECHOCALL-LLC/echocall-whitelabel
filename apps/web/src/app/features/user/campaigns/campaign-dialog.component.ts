@@ -22,12 +22,7 @@ import { readApiError } from '../../../core/errors/api-error';
 import type { AgentSummary } from '../../../core/hub/hub.models';
 import { HubService } from '../../../core/hub/hub.service';
 import { NotifyService } from '../../../core/notify/notify.service';
-import {
-  formatIssues,
-  parseRecipientLines,
-  type RecipientIssue,
-  serviceIssues,
-} from './campaign-recipients';
+import { formatIssues, parseRecipientLines, type RecipientIssue, serviceIssues } from './campaign-recipients';
 
 /** How many problem lines the dialog lists before it only counts the rest. */
 const SHOWN_ISSUES = 5;
@@ -117,14 +112,24 @@ export interface CampaignDialogResult {
                   @for (issue of shownIssues(); track issue.line) {
                     <li>
                       {{ t('user.campaigns.issueLine', { line: issue.line, number: issue.number }) }}
-                      {{ t(issue.reason === 'blocked' ? 'user.campaigns.issueBlocked' : 'user.campaigns.issueFormat') }}
+                      {{
+                        t(
+                          issue.reason === 'blocked'
+                            ? 'user.campaigns.issueBlocked'
+                            : 'user.campaigns.issueFormat'
+                        )
+                      }}
                     </li>
                   }
                 </ul>
                 @if (issues().length > shownIssues().length) {
-                  <p>{{ t('user.campaigns.issuesMore', { count: issues().length - shownIssues().length }) }}</p>
+                  <p>
+                    {{ t('user.campaigns.issuesMore', { count: issues().length - shownIssues().length }) }}
+                  </p>
                 }
-                <p>{{ t(hasBlocked() ? 'user.campaigns.issuesFixBlocked' : 'user.campaigns.issuesFixFormat') }}</p>
+                <p>
+                  {{ t(hasBlocked() ? 'user.campaigns.issuesFixBlocked' : 'user.campaigns.issuesFixFormat') }}
+                </p>
               </div>
             </div>
           }

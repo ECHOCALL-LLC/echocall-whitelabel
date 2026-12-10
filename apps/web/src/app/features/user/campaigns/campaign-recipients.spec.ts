@@ -50,13 +50,26 @@ describe('parseRecipientLines', () => {
 
 describe('isInternationalNumber', () => {
   it('accepts numbers of any country with plus and country code, as people type them', () => {
-    for (const number of ['+4930123456', '+49 30 1234567', '+1 (212) 555-0100', '+44 20 7946 0958', '+971 4 123 4567']) {
+    for (const number of [
+      '+4930123456',
+      '+49 30 1234567',
+      '+1 (212) 555-0100',
+      '+44 20 7946 0958',
+      '+971 4 123 4567',
+    ]) {
       expect(isInternationalNumber(number), number).toBe(true);
     }
   });
 
   it('refuses national and malformed numbers', () => {
-    for (const number of ['030 1234567', '0049301234567', '+0301234567', '+4930', 'Maria', '+49 30 1234567 ext 5']) {
+    for (const number of [
+      '030 1234567',
+      '0049301234567',
+      '+0301234567',
+      '+4930',
+      'Maria',
+      '+49 30 1234567 ext 5',
+    ]) {
       expect(isInternationalNumber(number), number).toBe(false);
     }
   });
@@ -76,7 +89,9 @@ describe('serviceIssues', () => {
   it('maps the rows the service refused back to the lines of the text area', () => {
     const lines = parseRecipientLines('+4930111222\n\n+49 900 1234567, Gewinnspiel');
     const details = [{ row: 2, number: '+49 900 1234567', code: 'number_blocked' }];
-    expect(serviceIssues(details, lines)).toEqual([{ line: 3, number: '+49 900 1234567', reason: 'blocked' }]);
+    expect(serviceIssues(details, lines)).toEqual([
+      { line: 3, number: '+49 900 1234567', reason: 'blocked' },
+    ]);
   });
 
   it('reads anything that is not a list of rows as no issues', () => {
