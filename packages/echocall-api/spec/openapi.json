@@ -2,7 +2,7 @@
   "openapi": "3.1.3",
   "info": {
     "title": "EchoCall Developer Platform - High-Performance AI Voice & Chat API",
-    "version": "1.39.0",
+    "version": "1.40.0",
     "contact": {
       "name": "EchoCall - Support",
       "url": "https://echocall.de/support",
@@ -26958,6 +26958,220 @@
         "operationId": "get_call",
         "x-mcp": {
           "tool": "get_call"
+        }
+      }
+    },
+    "/crew/ai-credit": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Buy EchoCall Crew AI credit",
+        "description": "Only for EchoCall Crew, the personal AI agents app: its own connection buys a block of AI credit from the balance when a workspace that runs its bots on EchoCall's AI keys (EchoCall KI) runs low. Any other caller gets 403 `crew_only`, and the tool is not listed for other MCP connections. The block is 2, 5 or 10 EUR net, paid from the balance like any other purchase from the balance: VAT at the platform rate on top, and an invoice where the account gets invoices. The account must be a direct customer with EchoCall Crew active and a running plan (pay as you go or a paid plan), and only the account owner can buy, not a team member. Send a new `idempotencyKey` per purchase: a call repeated with the same key books nothing new and answers 200 with the first result. At most 20 purchases per account in a rolling hour. No API key holds its scope `crew:ai-credit`: the EchoCall MCP server gives it only to EchoCall Crew's own connection, and the route checks the caller again.\n\nMCP tool: `buy_crew_ai_credit` (writes).",
+        "requestBody": {
+          "required": true,
+          "description": "The net amount of the block in EUR (`amountEur`: 2, 5 or 10) and the idempotency key of this purchase.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountEur": {
+                    "type": "number",
+                    "description": "Net EUR of the block: 2, 5 or 10"
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "description": "8 to 64 letters, digits, _ or -, one per purchase; a repeated key returns the first answer"
+                  }
+                },
+                "required": [
+                  "amountEur",
+                  "idempotencyKey"
+                ]
+              }
+            }
+          }
+        },
+        "x-required-scope": "crew:ai-credit",
+        "responses": {
+          "200": {
+            "description": "The idempotency key was used before: the result of that purchase, nothing booked again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "Identifier of the purchase."
+                    },
+                    "amountEur": {
+                      "type": "number",
+                      "description": "Net amount of the block in EUR: the AI credit it adds."
+                    },
+                    "vatPercent": {
+                      "type": "number",
+                      "description": "VAT rate applied, in percent."
+                    },
+                    "vatEur": {
+                      "type": "number",
+                      "description": "VAT in EUR."
+                    },
+                    "grossEur": {
+                      "type": "number",
+                      "description": "What was taken from the balance, in EUR."
+                    },
+                    "invoiceId": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "The invoice for the purchase, or null where the account gets no invoice from EchoCall."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the purchase was made."
+                    },
+                    "replayed": {
+                      "type": "boolean",
+                      "description": "True when the key was used before and this is the first call's result."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "amountEur",
+                    "vatPercent",
+                    "vatEur",
+                    "grossEur",
+                    "invoiceId",
+                    "createdAt",
+                    "replayed"
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The block was bought and paid from the balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "Identifier of the purchase."
+                    },
+                    "amountEur": {
+                      "type": "number",
+                      "description": "Net amount of the block in EUR: the AI credit it adds."
+                    },
+                    "vatPercent": {
+                      "type": "number",
+                      "description": "VAT rate applied, in percent."
+                    },
+                    "vatEur": {
+                      "type": "number",
+                      "description": "VAT in EUR."
+                    },
+                    "grossEur": {
+                      "type": "number",
+                      "description": "What was taken from the balance, in EUR."
+                    },
+                    "invoiceId": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "The invoice for the purchase, or null where the account gets no invoice from EchoCall."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the purchase was made."
+                    },
+                    "replayed": {
+                      "type": "boolean",
+                      "description": "True when the key was used before and this is the first call's result."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "amountEur",
+                    "vatPercent",
+                    "vatEur",
+                    "grossEur",
+                    "invoiceId",
+                    "createdAt",
+                    "replayed"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "description": "The balance does not cover the block, so nothing was taken. The error body carries the code `insufficient_balance`. Top up the balance, then buy with a new key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "409": {
+            "description": "A purchase with this key is still running. The error body carries the code `purchase_in_progress`. Repeat the same call in a moment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The billing profile of the account is incomplete, so no invoice could be written. The error body carries the code `billing_profile_incomplete` and lists the missing fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "crew:ai-credit"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "operationId": "buy_crew_ai_credit",
+        "x-mcp": {
+          "tool": "buy_crew_ai_credit"
         }
       }
     },

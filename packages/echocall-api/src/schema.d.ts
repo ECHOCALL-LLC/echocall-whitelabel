@@ -1789,6 +1789,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/crew/ai-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy EchoCall Crew AI credit
+         * @description Only for EchoCall Crew, the personal AI agents app: its own connection buys a block of AI credit from the balance when a workspace that runs its bots on EchoCall's AI keys (EchoCall KI) runs low. Any other caller gets 403 `crew_only`, and the tool is not listed for other MCP connections. The block is 2, 5 or 10 EUR net, paid from the balance like any other purchase from the balance: VAT at the platform rate on top, and an invoice where the account gets invoices. The account must be a direct customer with EchoCall Crew active and a running plan (pay as you go or a paid plan), and only the account owner can buy, not a team member. Send a new `idempotencyKey` per purchase: a call repeated with the same key books nothing new and answers 200 with the first result. At most 20 purchases per account in a rolling hour. No API key holds its scope `crew:ai-credit`: the EchoCall MCP server gives it only to EchoCall Crew's own connection, and the route checks the caller again.
+         *
+         *     MCP tool: `buy_crew_ai_credit` (writes).
+         */
+        post: operations["buy_crew_ai_credit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/developer/api-keys": {
         parameters: {
             query?: never;
@@ -13528,6 +13550,120 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    buy_crew_ai_credit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The net amount of the block in EUR (`amountEur`: 2, 5 or 10) and the idempotency key of this purchase. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Net EUR of the block: 2, 5 or 10 */
+                    amountEur: number;
+                    /** @description 8 to 64 letters, digits, _ or -, one per purchase; a repeated key returns the first answer */
+                    idempotencyKey: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The idempotency key was used before: the result of that purchase, nothing booked again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Net amount of the block in EUR: the AI credit it adds. */
+                        amountEur: number;
+                        /**
+                         * Format: date-time
+                         * @description When the purchase was made.
+                         */
+                        createdAt: string;
+                        /** @description What was taken from the balance, in EUR. */
+                        grossEur: number;
+                        /** @description Identifier of the purchase. */
+                        id: number;
+                        /** @description The invoice for the purchase, or null where the account gets no invoice from EchoCall. */
+                        invoiceId: number | null;
+                        /** @description True when the key was used before and this is the first call's result. */
+                        replayed: boolean;
+                        /** @description VAT in EUR. */
+                        vatEur: number;
+                        /** @description VAT rate applied, in percent. */
+                        vatPercent: number;
+                    };
+                };
+            };
+            /** @description The block was bought and paid from the balance. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Net amount of the block in EUR: the AI credit it adds. */
+                        amountEur: number;
+                        /**
+                         * Format: date-time
+                         * @description When the purchase was made.
+                         */
+                        createdAt: string;
+                        /** @description What was taken from the balance, in EUR. */
+                        grossEur: number;
+                        /** @description Identifier of the purchase. */
+                        id: number;
+                        /** @description The invoice for the purchase, or null where the account gets no invoice from EchoCall. */
+                        invoiceId: number | null;
+                        /** @description True when the key was used before and this is the first call's result. */
+                        replayed: boolean;
+                        /** @description VAT in EUR. */
+                        vatEur: number;
+                        /** @description VAT rate applied, in percent. */
+                        vatPercent: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The balance does not cover the block, so nothing was taken. The error body carries the code `insufficient_balance`. Top up the balance, then buy with a new key. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: components["responses"]["InsufficientScope"];
+            /** @description A purchase with this key is still running. The error body carries the code `purchase_in_progress`. Repeat the same call in a moment. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The billing profile of the account is incomplete, so no invoice could be written. The error body carries the code `billing_profile_incomplete` and lists the missing fields. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
         };
     };
     list_api_keys: {

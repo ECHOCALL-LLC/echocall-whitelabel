@@ -73,7 +73,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The typed client was regenerated from API version 1.39.0. 1.39.0 stores and answers the
+- The typed client was regenerated from API version 1.40.0. 1.40.0 adds the purchase of
+  EchoCall Crew AI credit (`POST /crew/ai-credit`), which only EchoCall Crew's own connection
+  may call; the portal does not use it. 1.39.0 stores and answers the
   language models lowercase and lists, reads and changes only the phone numbers the account
   owns. 1.38.0 adds the billing mode
   and the Crew package to the profile (`GET /users/me`) and refuses a top-up of a direct
