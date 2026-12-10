@@ -102,7 +102,7 @@ describe('AgentEditPage', () => {
       name: 'Sales',
       language: 'en',
       systemPrompt: 'Be helpful.',
-      llmModel: 'EchoCall-Voice',
+      llmModel: 'echocall-voice',
       enableInterruptions: true,
       retentionDays: 30,
       systemToolsConfig: {

@@ -15,6 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import {
+  canonicalLlmModel,
   DEFAULT_VOICE_LLM_MODEL,
   LLM_MODEL_OPTIONS,
   TTS_MODEL_OPTIONS,
@@ -691,7 +692,7 @@ export class AgentEditPage implements OnInit {
         status: agent.status,
         firstMessage: agent.firstMessage ?? '',
         systemPrompt: agent.systemPrompt ?? '',
-        llmModel: agent.llmModel ?? DEFAULT_VOICE_LLM_MODEL,
+        llmModel: canonicalLlmModel(agent.llmModel, DEFAULT_VOICE_LLM_MODEL),
         temperature: agent.temperature ?? 50,
         maxTokens: agent.maxTokens ?? 1000,
         enableInterruptions: agent.enableInterruptions ?? true,

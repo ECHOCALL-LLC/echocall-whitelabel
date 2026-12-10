@@ -12,7 +12,11 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { DEFAULT_CHAT_LLM_MODEL, LLM_MODEL_OPTIONS } from '../../../core/hub/hub.constants';
+import {
+  canonicalLlmModel,
+  DEFAULT_CHAT_LLM_MODEL,
+  LLM_MODEL_OPTIONS,
+} from '../../../core/hub/hub.constants';
 import { HubService } from '../../../core/hub/hub.service';
 import type { AgentLanguage, AvailableVoice, Chatbot, Language, Voice } from '../../../core/hub/hub.models';
 import { NotifyService } from '../../../core/notify/notify.service';
@@ -490,7 +494,7 @@ export class ChatbotEditPage implements OnInit {
         widgetStyle: bot.widgetStyle ?? 'rounded',
         widgetLanguage: bot.widgetLanguage ?? '',
         teaserMessage: bot.teaserMessage ?? '',
-        llmModel: bot.llmModel ?? DEFAULT_CHAT_LLM_MODEL,
+        llmModel: canonicalLlmModel(bot.llmModel, DEFAULT_CHAT_LLM_MODEL),
         enableVoice: bot.enableVoice ?? false,
         voiceId: bot.voiceId ?? '',
         allowedDomains: (bot.allowedDomains ?? []).join(', '),
