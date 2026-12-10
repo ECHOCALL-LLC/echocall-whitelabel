@@ -331,6 +331,7 @@
     "payment_not_ready": "Ihre Kunden können noch nicht für Nummern bezahlen. Hinterlegen Sie zuerst Ihre eigenen Zahlungsdaten oder teilen Sie die Nummer kostenlos zu.",
     "number_assigned": "Ein Kunde hat diese Nummer. Holen Sie sie zuerst zurück.",
     "payment_failed": "Die Zahlung ist fehlgeschlagen.",
-    "invalid_vat_id": "Diese USt-IdNr. ist ungültig. Bitte prüfen Sie sie samt Länderkürzel, zum Beispiel DE123456789."
+    "invalid_vat_id": "Diese USt-IdNr. ist ungültig. Bitte prüfen Sie sie samt Länderkürzel, zum Beispiel DE123456789.",
+    "invalid_recipients": "Die Kampagne enthält Nummern, die nicht angerufen werden können, etwa Premium- oder Sondernummern. Löschen Sie die Kampagne und legen Sie sie mit der korrigierten Liste neu an."
   }
 }

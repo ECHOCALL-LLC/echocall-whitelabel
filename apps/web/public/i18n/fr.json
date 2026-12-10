@@ -331,6 +331,7 @@
     "payment_not_ready": "Vos clients ne peuvent pas encore payer les numéros. Enregistrez d'abord vos propres coordonnées de paiement, ou attribuez le numéro gratuitement.",
     "number_assigned": "Un client détient ce numéro. Reprenez-le d'abord.",
     "payment_failed": "Le paiement a échoué.",
-    "invalid_vat_id": "Ce numéro de TVA n'est pas valide. Vérifiez-le avec le code pays, par exemple DE123456789."
+    "invalid_vat_id": "Ce numéro de TVA n'est pas valide. Vérifiez-le avec le code pays, par exemple DE123456789.",
+    "invalid_recipients": "La campagne contient des numéros qui ne peuvent pas être appelés, par exemple des numéros surtaxés ou spéciaux. Supprimez la campagne et recréez-la avec la liste corrigée."
   }
 }

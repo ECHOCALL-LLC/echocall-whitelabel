@@ -57,10 +57,23 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Booking more than 100,000 EUR onto or off a customer's balance in one step ended in a
   generic error. The amount field now says the limit before anything is sent, and every
   number field with an upper limit names it instead of calling the input invalid.
+- A campaign list with a number the service refuses ended in a generic error. Since API
+  version 1.37.0 the service calls numbers in every country and refuses only premium-rate,
+  shared-cost, satellite and other service numbers and numbers that are not in
+  international format. The campaign dialog now lists those lines with their line number
+  and the reason: a number without plus and country code is named before anything is
+  sent, a blocked number as soon as the service refuses it, and the list goes away when
+  it is edited. The field hint asks for the international format, and starting a draft
+  that holds such a number says what to do instead of the generic error. In English,
+  German and French.
 
 ### Changed
 
-- The typed client was regenerated from API version 1.34.0. From 1.29.0 on, the service
+- The typed client was regenerated from API version 1.37.0. 1.35.0 and 1.36.0 add single
+  calls (`POST /calls`) and actions of connected integrations, which the portal does not
+  offer yet, and from 1.37.0 on campaigns and single calls reach every country and refuse
+  a list with a blocked number as a whole with `invalid_recipients`, naming the rows.
+  From 1.29.0 on, the service
   names the connection details of its SIP gateway, from 1.30.0 on it knows the automatic
   top-up warning, from 1.31.0 on a balance booking can name its kind and refuses a
   deduction larger than the balance, and 1.34.0 changes only how AI apps reach the API.

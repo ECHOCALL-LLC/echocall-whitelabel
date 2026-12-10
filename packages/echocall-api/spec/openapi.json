@@ -2,7 +2,7 @@
   "openapi": "3.1.3",
   "info": {
     "title": "EchoCall Developer Platform - High-Performance AI Voice & Chat API",
-    "version": "1.34.0",
+    "version": "1.37.0",
     "contact": {
       "name": "EchoCall - Support",
       "url": "https://echocall.de/support",
@@ -107,6 +107,11 @@
     {
       "name": "BatchCalling",
       "description": "Outbound batch call campaigns. Create and dispatch mass-call jobs via AI voice agents to a list of recipients.",
+      "x-attribute": "Automation"
+    },
+    {
+      "name": "Calls",
+      "description": "Single outbound calls: one of your voice agents calls one number now, and you read where that call stands.",
       "x-attribute": "Automation"
     },
     {
@@ -2877,6 +2882,132 @@
           "name",
           "description",
           "access"
+        ]
+      },
+      "IntegrationActionSummary": {
+        "type": "object",
+        "description": "One action of an integration, as listed by GET /integrations/{id}/actions.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name to run the action by, in the path of GET /integrations/{id}/actions/{action}."
+          },
+          "title": {
+            "type": "string",
+            "description": "The name of the tool as the agents of the account see it."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the action does, shortened to 300 characters."
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "delete",
+              "admin"
+            ],
+            "description": "What the action does in the connected service. Only `read` actions run with GET /integrations/{id}/actions/{action}/run; the others change or remove data and run with POST."
+          },
+          "permitted": {
+            "type": "boolean",
+            "description": "Whether the permissions of the integration allow the action. An action that is not permitted cannot run."
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "access",
+          "permitted"
+        ]
+      },
+      "IntegrationAction": {
+        "type": "object",
+        "description": "One action of an integration with the schema of its arguments.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name to run the action by."
+          },
+          "title": {
+            "type": "string",
+            "description": "The name of the tool as the agents of the account see it."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the action does."
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "delete",
+              "admin"
+            ],
+            "description": "What the action does in the connected service. Only `read` actions run with GET /integrations/{id}/actions/{action}/run; the others change or remove data and run with POST."
+          },
+          "permitted": {
+            "type": "boolean",
+            "description": "Whether the permissions of the integration allow the action. An action that is not permitted cannot run."
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "JSON Schema of the arguments: an object schema with `properties` and, where some are needed, `required`."
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "access",
+          "permitted",
+          "parameters"
+        ]
+      },
+      "IntegrationActionRun": {
+        "type": "object",
+        "description": "The answer of one action run.",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "The action that ran."
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Whether the connected service did what was asked."
+          },
+          "result": {
+            "description": "What the connected service answered. Its shape depends on the action. Missing when the action answered nothing."
+          },
+          "message": {
+            "type": "string",
+            "description": "A short note on the run. Can be missing."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the action failed. Only when `success` is false."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "reconnect_required",
+              "provider_error",
+              "rate_limited",
+              "not_found",
+              "bad_request",
+              "platform_error",
+              "unchecked"
+            ],
+            "description": "Fixed reason of a failure. `reconnect_required` means the integration has to be connected again in the dashboard. Can be missing."
+          }
+        },
+        "required": [
+          "action",
+          "success"
         ]
       },
       "IntegrationPermissions": {
@@ -13743,6 +13874,451 @@
         }
       }
     },
+    "/integrations/{id}/actions": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "List the actions of an integration",
+        "description": "Returns what this integration can do: the same tools its agents get, under the `name` to run them by. `access` says what an action does in the connected service, `permitted` whether the permissions of the integration (GET /integrations/{id}/permissions) allow it. Run `read` actions with GET /integrations/{id}/actions/{action}/run and every other permitted action with POST on that path. Without tool permissions every action is permitted, and one its type does not mark as reading counts as `write`. GET /integrations/{id}/actions/{action} adds the full description and the argument schema. With `isActive` false no action runs.\n\nMCP tool: `list_integration_actions` (read only).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the integration. A non-numeric value is rejected with 400.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "access",
+            "in": "query",
+            "required": false,
+            "description": "Only actions of this access class.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "delete",
+                "admin"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Only actions whose name, title or description contains this text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "x-required-scope": "read:integrations",
+        "responses": {
+          "200": {
+            "description": "The actions of the integration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IntegrationActionSummary"
+                      },
+                      "description": "Every action that matches the filters, in the order the integration offers them."
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Number of actions in `data`."
+                    },
+                    "isActive": {
+                      "type": "boolean",
+                      "description": "Whether the integration is switched on. A switched off integration runs no action."
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "total",
+                    "isActive"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "read:integrations"
+            ]
+          }
+        ],
+        "operationId": "list_integration_actions",
+        "x-mcp": {
+          "tool": "list_integration_actions"
+        }
+      }
+    },
+    "/integrations/{id}/actions/{action}": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Read one action of an integration",
+        "description": "Returns one action with its full description and `parameters`, the JSON Schema of its arguments. Send them as `arguments`: an object in the body of POST /integrations/{id}/actions/{action}/run, or a JSON string in the query of the GET on that path.\n\nMCP tool: `get_integration_action` (read only).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the integration. A non-numeric value is rejected with 400.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "description": "The `name` of the action as GET /integrations/{id}/actions returns it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "x-required-scope": "read:integrations",
+        "responses": {
+          "200": {
+            "description": "The action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/IntegrationAction"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "read:integrations"
+            ]
+          }
+        ],
+        "operationId": "get_integration_action",
+        "x-mcp": {
+          "tool": "get_integration_action"
+        }
+      }
+    },
+    "/integrations/{id}/actions/{action}/run": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Run an action that only reads",
+        "description": "Runs an action with `access` `read` in the connected service, for example the latest mails or the contacts matching a search, exactly as for an agent of the account: same function, permissions and usage counters. A changing action answers 400 `action_not_read_only`; run it with POST. Refused: 403 `action_not_permitted` when the permissions do not allow it, 404 for an unknown action, 409 `integration_inactive`. The answer is 200 whenever the action ran: `success` says whether the service did it, `result` is its answer, `error` and `code` say why not (`reconnect_required`: connect the integration again in the dashboard). At most 60 runs a minute and 2000 a day per account. Arguments and answers are not stored in the request log.\n\nMCP tool: `run_integration_read_action` (read only).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the integration. A non-numeric value is rejected with 400.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "description": "The `name` of the action as GET /integrations/{id}/actions returns it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "arguments",
+            "in": "query",
+            "required": false,
+            "description": "The arguments as one JSON object in a string, for example {\"query\":\"invoice\"}, at most 4000 characters. Leave it out for none.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "x-required-scope": "read:integrations",
+        "responses": {
+          "200": {
+            "description": "The action ran. `success` says whether the connected service did what was asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/IntegrationActionRun"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The integration is switched off (error code `integration_inactive`). Switch it on with PATCH /integrations/{id} to run its actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "read:integrations"
+            ]
+          }
+        ],
+        "operationId": "run_integration_read_action",
+        "x-mcp": {
+          "tool": "run_integration_read_action",
+          "untrusted": true
+        }
+      },
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Run an action",
+        "description": "Runs a permitted action in the connected service, reading, writing or deleting, for example sending a mail, exactly as for an agent of the account: same function, permissions and usage counters. EchoCall cannot undo what it changes there; over MCP every run asks for a confirmation. Refused: 403 `action_not_permitted` when the permissions do not allow it, 404 for an unknown action, 409 `integration_inactive`. The answer is 200 whenever the action ran: `success` says whether the service did it, `result` is its answer, `error` and `code` say why not (`reconnect_required`: connect the integration again in the dashboard). At most 60 runs a minute and 2000 a day per account. Arguments and answers are not stored in the request log.\n\nMCP tool: `run_integration_action` (irreversible).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the integration. A non-numeric value is rejected with 400.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "description": "The `name` of the action as GET /integrations/{id}/actions returns it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "The arguments in `arguments`, as `parameters` of GET /integrations/{id}/actions/{action} describes them. At most 64 KB.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "arguments": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "description": "The arguments of the action"
+              }
+            }
+          }
+        },
+        "x-required-scope": "write:integrations",
+        "responses": {
+          "200": {
+            "description": "The action ran. `success` says whether the connected service did what was asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/IntegrationActionRun"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The integration is switched off (error code `integration_inactive`). Switch it on with PATCH /integrations/{id} to run its actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "write:integrations"
+            ]
+          }
+        ],
+        "operationId": "run_integration_action",
+        "x-mcp": {
+          "tool": "run_integration_action",
+          "destructive": true,
+          "untrusted": true
+        }
+      }
+    },
     "/integrations/types": {
       "get": {
         "tags": [
@@ -14326,7 +14902,7 @@
           "Integrations"
         ],
         "summary": "Read the tool permissions of an integration",
-        "description": "Returns which tools the agents of the account may use through this integration: the stored choice in `preset`, every tool of the integration with `allowed`, and how many tools each preset would allow. The permissions limit agents only; the account owner keeps full access through the dashboard and the calendar endpoints. Only Genesys Cloud and the integration types connected through the dashboard sign-in have tool permissions; every other type answers 404, with the same status used for an integration that does not exist or belongs to someone else. `preset` is `legacy` while nothing was chosen: agents then keep the tools they had before permissions existed. A Genesys Cloud integration never reports `legacy`: without a stored choice it reports `read`, which allows only the tools that read. Handing a conversation over to a person is always allowed and is not listed in `tools`.\n\nMCP tool: `get_integration_permissions` (read only).",
+        "description": "Returns which tools the agents of the account may use through this integration: the stored choice in `preset`, every tool of the integration with `allowed`, and how many tools each preset would allow. The permissions limit the agents and the integration actions of this API (GET and POST /integrations/{id}/actions/{action}/run); the account owner keeps full access through the dashboard and the calendar endpoints. Only Genesys Cloud and the integration types connected through the dashboard sign-in have tool permissions; every other type answers 404, with the same status used for an integration that does not exist or belongs to someone else. `preset` is `legacy` while nothing was chosen: agents then keep the tools they had before permissions existed. A Genesys Cloud integration never reports `legacy`: without a stored choice it reports `read`, which allows only the tools that read. Handing a conversation over to a person is always allowed and is not listed in `tools`.\n\nMCP tool: `get_integration_permissions` (read only).",
         "parameters": [
           {
             "name": "id",
@@ -25288,7 +25864,7 @@
           "BatchCalling"
         ],
         "summary": "Create a batch calling campaign",
-        "description": "Creates an outbound campaign: a named list of up to 10000 numbers that one voice agent will call. The campaign is created in state `draft` and nothing is dialled until you submit it, so this call places no calls and incurs no call charges. The agent must belong to you, and so must `callerPhoneNumberId` if you set one; either being unknown or owned by someone else gives 404. Per-recipient `metadata` is handed to the agent as conversation context, which is how you personalise each call. This operation is guarded by the `write:agents` scope rather than a scope of its own.\n\nMCP tool: `create_call_campaign` (writes).",
+        "description": "Creates an outbound campaign: a named list of up to 10000 numbers that one voice agent will call. The campaign is created in state `draft` and nothing is dialled until you submit it, so this call places no calls and incurs no call charges. The agent must belong to you, and so must `callerPhoneNumberId` if you set one; either being unknown or owned by someone else gives 404. Recipients can be in any country; every number must be E.164, and premium-rate, shared-cost, satellite, directory and other service numbers are refused, exactly as for POST /calls. A list with such numbers is refused as a whole with 400 `invalid_recipients`, whose `details` name the rows (counted from 1) and why; nothing is stored. Numbers are stored without the spaces and dashes people type. Per-recipient `metadata` is handed to the agent as conversation context, which is how you personalise each call. This operation is guarded by the `write:agents` scope rather than a scope of its own.\n\nMCP tool: `create_call_campaign` (writes).",
         "requestBody": {
           "required": true,
           "description": "The campaign name, the identifier of the voice agent that will place the calls (`agent_42`, as returned by GET /agents), and the recipient list. Optionally `scheduledTime`, an ISO 8601 timestamp for when calls should begin, and `callerPhoneNumberId`, the database id of the number to call from; without it the system default number is used.",
@@ -25704,7 +26280,7 @@
           "BatchCalling"
         ],
         "summary": "Submit a campaign and start calling",
-        "description": "Hands a draft campaign to the calling infrastructure and starts it. This is the point where calls are actually placed and charged, so treat it as the irreversible step: only a campaign in state `draft` can be submitted, and submitting one in any other state is refused with 409. A campaign whose recipient list turned out to be empty is refused with 400. If the campaign carries a scheduled time it moves to `scheduled` and dialling begins then, otherwise it moves to `pending` and begins immediately; the state may come straight back as `running` or `completed` if dispatch reports that far already. Outbound calling being unconfigured on the platform gives 503, and a dispatch that returned no batch identifier gives 502. This operation uses the `write:agents` scope rather than a scope of its own.\n\nMCP tool: `start_call_campaign` (costs money).",
+        "description": "Hands a draft campaign to the calling infrastructure and starts it. This is the point where calls are actually placed and charged, so treat it as the irreversible step: only a campaign in state `draft` can be submitted, and submitting one in any other state is refused with 409. A campaign whose recipient list turned out to be empty is refused with 400, and so is one that holds a number POST /batch-calling/campaigns would refuse today (400 `invalid_recipients`; delete it and create it again with the corrected list). If the campaign carries a scheduled time it moves to `scheduled` and dialling begins then, otherwise it moves to `pending` and begins immediately; the state may come straight back as `running` or `completed` if dispatch reports that far already. Outbound calling being unconfigured on the platform gives 503, and a dispatch that returned no batch identifier gives 502. This operation uses the `write:agents` scope rather than a scope of its own.\n\nMCP tool: `start_call_campaign` (costs money).",
         "parameters": [
           {
             "name": "campaignId",
@@ -26054,6 +26630,302 @@
         "operationId": "list_call_campaign_recipients",
         "x-mcp": {
           "tool": "list_call_campaign_recipients"
+        }
+      }
+    },
+    "/calls": {
+      "post": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Place a call",
+        "description": "One of your voice agents calls one number now. This is the step where a call is actually placed and charged: the minutes are booked to the account that owns the agent, after the call, like every other call. The caller number is `fromPhoneNumberId`, or the number the agent answers on when you leave it out; the number and the agent must belong to the same account, the number must be active and enabled for outbound calls, and a number whose verification is still pending or was rejected cannot call yet (409). `to` is an E.164 number in any country: there is no country list. Premium-rate, shared-cost, satellite, directory and other service numbers are refused (400 `number_blocked`). Where our network does not reach a destination, the call ends as `failed` with `failureReason` `destination_not_reachable` (see GET /calls/{id}); place such calls from a number on your own SIP trunk: connect it with POST /phone-numbers/sip-trunks and pass its id as `fromPhoneNumberId`. One account can place at most 30 calls in a rolling hour (429 with `Retry-After`). `variables` fill the `{{placeholders}}` in the agent's prompt and first message, which is how you hand the agent the task of this call. The agent introduces itself as an AI assistant at the start of every call. The answer arrives before the call is connected; follow it with GET /calls/{id}, or wait for the `call.completed` webhook. This operation uses the `write:agents` scope rather than a scope of its own.\n\nMCP tool: `place_call` (costs money).",
+        "requestBody": {
+          "required": true,
+          "description": "The identifier of the voice agent that calls (`agent_42`, as returned by GET /agents), the number to call in E.164 format (`to`), optionally the identifier of one of your phone numbers to call from (`fromPhoneNumberId`, as returned by GET /phone-numbers), and optionally up to 30 `variables`: names of letters, digits and underscores that do not start with `system__` (those the platform fills itself), values text up to 2000 characters, numbers or booleans.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agentId": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "fromPhoneNumberId": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  }
+                },
+                "required": [
+                  "agentId",
+                  "to"
+                ]
+              }
+            }
+          }
+        },
+        "x-required-scope": "write:agents",
+        "responses": {
+          "201": {
+            "description": "The call was placed and is being connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "Identifier of the call. Use it with GET /calls/{id}."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "initiated"
+                      ],
+                      "description": "Always `initiated`: the call is being connected."
+                    },
+                    "agentId": {
+                      "type": "string",
+                      "description": "The agent that calls, as `agent_42`."
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The number called, in E.164 format."
+                    },
+                    "fromPhoneNumberId": {
+                      "type": "integer",
+                      "description": "The phone number the call is placed from."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the call was placed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "agentId",
+                    "to",
+                    "fromPhoneNumberId",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "description": "The balance of the account that owns the agent does not cover another voice minute, so no call was placed. The error body carries the code `insufficient_balance`. Top up the balance, then try again. For an account managed by a provider (a partner of EchoCall) the provider has to settle first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "description": "The call could not be placed, for example because the line was not reachable. Nothing was charged and the call is stored as `failed`. Safe to retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outbound calling is not configured on this platform. Contact support rather than retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "write:agents"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "operationId": "place_call",
+        "x-mcp": {
+          "tool": "place_call",
+          "costly": true
+        }
+      }
+    },
+    "/calls/{id}": {
+      "get": {
+        "tags": [
+          "Calls"
+        ],
+        "summary": "Get a call",
+        "description": "Where a call placed with POST /calls stands. `status` is `in_progress` until the call has ended and is stored, then the stored result: `completed`, `failed` (it could not be placed or connected) or `abandoned`. A call that never connected is answered as `failed` within seconds, and `failureReason` says why: `not_placed` (the call could not be started, nothing was charged), `destination_not_reachable` (our network does not reach or refused this number; call it from a number on your own SIP trunk, see POST /phone-numbers/sip-trunks), `busy`, `no_answer` or `not_connected` (any other reason). A call that left no stored conversation an hour after it was placed is `no_record`. Once stored, `conversationId` is the identifier for GET /conversations/{id}, which carries the transcript and the recording. This operation uses the `read:conversations` scope.\n\nMCP tool: `get_call` (read only).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identifier of the call, as returned by POST /calls.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ActAsCustomer"
+          }
+        ],
+        "x-required-scope": "read:conversations",
+        "responses": {
+          "200": {
+            "description": "The call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "Identifier of the call."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "in_progress",
+                        "completed",
+                        "failed",
+                        "abandoned",
+                        "no_record"
+                      ],
+                      "description": "Where the call stands."
+                    },
+                    "failureReason": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "not_placed",
+                        "destination_not_reachable",
+                        "busy",
+                        "no_answer",
+                        "not_connected"
+                      ],
+                      "description": "Why the call failed, or null unless `status` is `failed` because the call never connected. `destination_not_reachable`: call it from a number on your own SIP trunk."
+                    },
+                    "agentId": {
+                      "type": "string",
+                      "description": "The agent that called, as `agent_42`."
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The number called, in E.164 format."
+                    },
+                    "fromPhoneNumberId": {
+                      "type": "integer",
+                      "description": "The phone number the call was placed from."
+                    },
+                    "conversationId": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "The stored conversation for GET /conversations/{id}, or null while the call is not stored."
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "Length of the call in seconds, or null while the call is not stored."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the call was placed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "failureReason",
+                    "agentId",
+                    "to",
+                    "fromPhoneNumberId",
+                    "conversationId",
+                    "duration",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "read:conversations"
+            ]
+          }
+        ],
+        "operationId": "get_call",
+        "x-mcp": {
+          "tool": "get_call"
         }
       }
     },

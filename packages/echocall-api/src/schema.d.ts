@@ -517,7 +517,7 @@ export interface paths {
         put?: never;
         /**
          * Create a batch calling campaign
-         * @description Creates an outbound campaign: a named list of up to 10000 numbers that one voice agent will call. The campaign is created in state `draft` and nothing is dialled until you submit it, so this call places no calls and incurs no call charges. The agent must belong to you, and so must `callerPhoneNumberId` if you set one; either being unknown or owned by someone else gives 404. Per-recipient `metadata` is handed to the agent as conversation context, which is how you personalise each call. This operation is guarded by the `write:agents` scope rather than a scope of its own.
+         * @description Creates an outbound campaign: a named list of up to 10000 numbers that one voice agent will call. The campaign is created in state `draft` and nothing is dialled until you submit it, so this call places no calls and incurs no call charges. The agent must belong to you, and so must `callerPhoneNumberId` if you set one; either being unknown or owned by someone else gives 404. Recipients can be in any country; every number must be E.164, and premium-rate, shared-cost, satellite, directory and other service numbers are refused, exactly as for POST /calls. A list with such numbers is refused as a whole with 400 `invalid_recipients`, whose `details` name the rows (counted from 1) and why; nothing is stored. Numbers are stored without the spaces and dashes people type. Per-recipient `metadata` is handed to the agent as conversation context, which is how you personalise each call. This operation is guarded by the `write:agents` scope rather than a scope of its own.
          *
          *     MCP tool: `create_call_campaign` (writes).
          */
@@ -611,7 +611,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a campaign and start calling
-         * @description Hands a draft campaign to the calling infrastructure and starts it. This is the point where calls are actually placed and charged, so treat it as the irreversible step: only a campaign in state `draft` can be submitted, and submitting one in any other state is refused with 409. A campaign whose recipient list turned out to be empty is refused with 400. If the campaign carries a scheduled time it moves to `scheduled` and dialling begins then, otherwise it moves to `pending` and begins immediately; the state may come straight back as `running` or `completed` if dispatch reports that far already. Outbound calling being unconfigured on the platform gives 503, and a dispatch that returned no batch identifier gives 502. This operation uses the `write:agents` scope rather than a scope of its own.
+         * @description Hands a draft campaign to the calling infrastructure and starts it. This is the point where calls are actually placed and charged, so treat it as the irreversible step: only a campaign in state `draft` can be submitted, and submitting one in any other state is refused with 409. A campaign whose recipient list turned out to be empty is refused with 400, and so is one that holds a number POST /batch-calling/campaigns would refuse today (400 `invalid_recipients`; delete it and create it again with the corrected list). If the campaign carries a scheduled time it moves to `scheduled` and dialling begins then, otherwise it moves to `pending` and begins immediately; the state may come straight back as `running` or `completed` if dispatch reports that far already. Outbound calling being unconfigured on the platform gives 503, and a dispatch that returned no batch identifier gives 502. This operation uses the `write:agents` scope rather than a scope of its own.
          *
          *     MCP tool: `start_call_campaign` (costs money).
          */
@@ -1309,6 +1309,50 @@ export interface paths {
          *     MCP tool: `get_voice_minutes_available` (read only).
          */
         get: operations["get_voice_minutes_available"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place a call
+         * @description One of your voice agents calls one number now. This is the step where a call is actually placed and charged: the minutes are booked to the account that owns the agent, after the call, like every other call. The caller number is `fromPhoneNumberId`, or the number the agent answers on when you leave it out; the number and the agent must belong to the same account, the number must be active and enabled for outbound calls, and a number whose verification is still pending or was rejected cannot call yet (409). `to` is an E.164 number in any country: there is no country list. Premium-rate, shared-cost, satellite, directory and other service numbers are refused (400 `number_blocked`). Where our network does not reach a destination, the call ends as `failed` with `failureReason` `destination_not_reachable` (see GET /calls/{id}); place such calls from a number on your own SIP trunk: connect it with POST /phone-numbers/sip-trunks and pass its id as `fromPhoneNumberId`. One account can place at most 30 calls in a rolling hour (429 with `Retry-After`). `variables` fill the `{{placeholders}}` in the agent's prompt and first message, which is how you hand the agent the task of this call. The agent introduces itself as an AI assistant at the start of every call. The answer arrives before the call is connected; follow it with GET /calls/{id}, or wait for the `call.completed` webhook. This operation uses the `write:agents` scope rather than a scope of its own.
+         *
+         *     MCP tool: `place_call` (costs money).
+         */
+        post: operations["place_call"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a call
+         * @description Where a call placed with POST /calls stands. `status` is `in_progress` until the call has ended and is stored, then the stored result: `completed`, `failed` (it could not be placed or connected) or `abandoned`. A call that never connected is answered as `failed` within seconds, and `failureReason` says why: `not_placed` (the call could not be started, nothing was charged), `destination_not_reachable` (our network does not reach or refused this number; call it from a number on your own SIP trunk, see POST /phone-numbers/sip-trunks), `busy`, `no_answer` or `not_connected` (any other reason). A call that left no stored conversation an hour after it was placed is `no_record`. Once stored, `conversationId` is the identifier for GET /conversations/{id}, which carries the transcript and the recording. This operation uses the `read:conversations` scope.
+         *
+         *     MCP tool: `get_call` (read only).
+         */
+        get: operations["get_call"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2044,6 +2088,78 @@ export interface paths {
         patch: operations["update_integration"];
         trace?: never;
     };
+    "/integrations/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the actions of an integration
+         * @description Returns what this integration can do: the same tools its agents get, under the `name` to run them by. `access` says what an action does in the connected service, `permitted` whether the permissions of the integration (GET /integrations/{id}/permissions) allow it. Run `read` actions with GET /integrations/{id}/actions/{action}/run and every other permitted action with POST on that path. Without tool permissions every action is permitted, and one its type does not mark as reading counts as `write`. GET /integrations/{id}/actions/{action} adds the full description and the argument schema. With `isActive` false no action runs.
+         *
+         *     MCP tool: `list_integration_actions` (read only).
+         */
+        get: operations["list_integration_actions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{id}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one action of an integration
+         * @description Returns one action with its full description and `parameters`, the JSON Schema of its arguments. Send them as `arguments`: an object in the body of POST /integrations/{id}/actions/{action}/run, or a JSON string in the query of the GET on that path.
+         *
+         *     MCP tool: `get_integration_action` (read only).
+         */
+        get: operations["get_integration_action"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{id}/actions/{action}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run an action that only reads
+         * @description Runs an action with `access` `read` in the connected service, for example the latest mails or the contacts matching a search, exactly as for an agent of the account: same function, permissions and usage counters. A changing action answers 400 `action_not_read_only`; run it with POST. Refused: 403 `action_not_permitted` when the permissions do not allow it, 404 for an unknown action, 409 `integration_inactive`. The answer is 200 whenever the action ran: `success` says whether the service did it, `result` is its answer, `error` and `code` say why not (`reconnect_required`: connect the integration again in the dashboard). At most 60 runs a minute and 2000 a day per account. Arguments and answers are not stored in the request log.
+         *
+         *     MCP tool: `run_integration_read_action` (read only).
+         */
+        get: operations["run_integration_read_action"];
+        put?: never;
+        /**
+         * Run an action
+         * @description Runs a permitted action in the connected service, reading, writing or deleting, for example sending a mail, exactly as for an agent of the account: same function, permissions and usage counters. EchoCall cannot undo what it changes there; over MCP every run asks for a confirmation. Refused: 403 `action_not_permitted` when the permissions do not allow it, 404 for an unknown action, 409 `integration_inactive`. The answer is 200 whenever the action ran: `success` says whether the service did it, `result` is its answer, `error` and `code` say why not (`reconnect_required`: connect the integration again in the dashboard). At most 60 runs a minute and 2000 a day per account. Arguments and answers are not stored in the request log.
+         *
+         *     MCP tool: `run_integration_action` (irreversible).
+         */
+        post: operations["run_integration_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integrations/{id}/bookings": {
         parameters: {
             query?: never;
@@ -2207,7 +2323,7 @@ export interface paths {
         };
         /**
          * Read the tool permissions of an integration
-         * @description Returns which tools the agents of the account may use through this integration: the stored choice in `preset`, every tool of the integration with `allowed`, and how many tools each preset would allow. The permissions limit agents only; the account owner keeps full access through the dashboard and the calendar endpoints. Only Genesys Cloud and the integration types connected through the dashboard sign-in have tool permissions; every other type answers 404, with the same status used for an integration that does not exist or belongs to someone else. `preset` is `legacy` while nothing was chosen: agents then keep the tools they had before permissions existed. A Genesys Cloud integration never reports `legacy`: without a stored choice it reports `read`, which allows only the tools that read. Handing a conversation over to a person is always allowed and is not listed in `tools`.
+         * @description Returns which tools the agents of the account may use through this integration: the stored choice in `preset`, every tool of the integration with `allowed`, and how many tools each preset would allow. The permissions limit the agents and the integration actions of this API (GET and POST /integrations/{id}/actions/{action}/run); the account owner keeps full access through the dashboard and the calendar endpoints. Only Genesys Cloud and the integration types connected through the dashboard sign-in have tool permissions; every other type answers 404, with the same status used for an integration that does not exist or belongs to someone else. `preset` is `legacy` while nothing was chosen: agents then keep the tools they had before permissions existed. A Genesys Cloud integration never reports `legacy`: without a stored choice it reports `read`, which allows only the tools that read. Handing a conversation over to a person is always allowed and is not listed in `tools`.
          *
          *     MCP tool: `get_integration_permissions` (read only).
          */
@@ -7124,6 +7240,60 @@ export interface components {
              */
             updatedAt?: string;
         };
+        /** @description One action of an integration with the schema of its arguments. */
+        IntegrationAction: {
+            /**
+             * @description What the action does in the connected service. Only `read` actions run with GET /integrations/{id}/actions/{action}/run; the others change or remove data and run with POST.
+             * @enum {string}
+             */
+            access: "read" | "write" | "delete" | "admin";
+            /** @description What the action does. */
+            description: string;
+            /** @description The name to run the action by. */
+            name: string;
+            /** @description JSON Schema of the arguments: an object schema with `properties` and, where some are needed, `required`. */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** @description Whether the permissions of the integration allow the action. An action that is not permitted cannot run. */
+            permitted: boolean;
+            /** @description The name of the tool as the agents of the account see it. */
+            title: string;
+        };
+        /** @description The answer of one action run. */
+        IntegrationActionRun: {
+            /** @description The action that ran. */
+            action: string;
+            /**
+             * @description Fixed reason of a failure. `reconnect_required` means the integration has to be connected again in the dashboard. Can be missing.
+             * @enum {string}
+             */
+            code?: "reconnect_required" | "provider_error" | "rate_limited" | "not_found" | "bad_request" | "platform_error" | "unchecked";
+            /** @description Why the action failed. Only when `success` is false. */
+            error?: string;
+            /** @description A short note on the run. Can be missing. */
+            message?: string;
+            /** @description What the connected service answered. Its shape depends on the action. Missing when the action answered nothing. */
+            result?: unknown;
+            /** @description Whether the connected service did what was asked. */
+            success: boolean;
+        };
+        /** @description One action of an integration, as listed by GET /integrations/{id}/actions. */
+        IntegrationActionSummary: {
+            /**
+             * @description What the action does in the connected service. Only `read` actions run with GET /integrations/{id}/actions/{action}/run; the others change or remove data and run with POST.
+             * @enum {string}
+             */
+            access: "read" | "write" | "delete" | "admin";
+            /** @description What the action does, shortened to 300 characters. */
+            description: string;
+            /** @description The name to run the action by, in the path of GET /integrations/{id}/actions/{action}. */
+            name: string;
+            /** @description Whether the permissions of the integration allow the action. An action that is not permitted cannot run. */
+            permitted: boolean;
+            /** @description The name of the tool as the agents of the account see it. */
+            title: string;
+        };
         /** @description Which tools the agents of the account may use through one integration. The account owner keeps full access through the dashboard and the calendar endpoints; these permissions limit what agents may do in conversations. */
         IntegrationPermissions: {
             /**
@@ -11706,6 +11876,154 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    place_call: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The identifier of the voice agent that calls (`agent_42`, as returned by GET /agents), the number to call in E.164 format (`to`), optionally the identifier of one of your phone numbers to call from (`fromPhoneNumberId`, as returned by GET /phone-numbers), and optionally up to 30 `variables`: names of letters, digits and underscores that do not start with `system__` (those the platform fills itself), values text up to 2000 characters, numbers or booleans. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    agentId: string;
+                    fromPhoneNumberId?: number;
+                    to: string;
+                    variables?: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The call was placed and is being connected. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The agent that calls, as `agent_42`. */
+                        agentId: string;
+                        /**
+                         * Format: date-time
+                         * @description When the call was placed.
+                         */
+                        createdAt: string;
+                        /** @description The phone number the call is placed from. */
+                        fromPhoneNumberId: number;
+                        /** @description Identifier of the call. Use it with GET /calls/{id}. */
+                        id: number;
+                        /**
+                         * @description Always `initiated`: the call is being connected.
+                         * @enum {string}
+                         */
+                        status: "initiated";
+                        /** @description The number called, in E.164 format. */
+                        to: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The balance of the account that owns the agent does not cover another voice minute, so no call was placed. The error body carries the code `insufficient_balance`. Top up the balance, then try again. For an account managed by a provider (a partner of EchoCall) the provider has to settle first. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            /** @description The call could not be placed, for example because the line was not reachable. Nothing was charged and the call is stored as `failed`. Safe to retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Outbound calling is not configured on this platform. Contact support rather than retrying. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get_call: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description Identifier of the call, as returned by POST /calls. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The call. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The agent that called, as `agent_42`. */
+                        agentId: string;
+                        /** @description The stored conversation for GET /conversations/{id}, or null while the call is not stored. */
+                        conversationId: number | null;
+                        /**
+                         * Format: date-time
+                         * @description When the call was placed.
+                         */
+                        createdAt: string;
+                        /** @description Length of the call in seconds, or null while the call is not stored. */
+                        duration: number | null;
+                        /**
+                         * @description Why the call failed, or null unless `status` is `failed` because the call never connected. `destination_not_reachable`: call it from a number on your own SIP trunk.
+                         * @enum {string|null}
+                         */
+                        failureReason: "not_placed" | "destination_not_reachable" | "busy" | "no_answer" | "not_connected" | null;
+                        /** @description The phone number the call was placed from. */
+                        fromPhoneNumberId: number;
+                        /** @description Identifier of the call. */
+                        id: number;
+                        /**
+                         * @description Where the call stands.
+                         * @enum {string}
+                         */
+                        status: "in_progress" | "completed" | "failed" | "abandoned" | "no_record";
+                        /** @description The number called, in E.164 format. */
+                        to: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     list_chatbots: {
         parameters: {
             query?: {
@@ -13778,6 +14096,224 @@ export interface operations {
             403: components["responses"]["InsufficientScope"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    list_integration_actions: {
+        parameters: {
+            query?: {
+                /** @description Only actions of this access class. */
+                access?: "read" | "write" | "delete" | "admin";
+                /** @description Only actions whose name, title or description contains this text. */
+                search?: string;
+            };
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description Identifier of the integration. A non-numeric value is rejected with 400. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The actions of the integration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Every action that matches the filters, in the order the integration offers them. */
+                        data: components["schemas"]["IntegrationActionSummary"][];
+                        /** @description Whether the integration is switched on. A switched off integration runs no action. */
+                        isActive: boolean;
+                        /** @description Number of actions in `data`. */
+                        total: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            /** @description The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    get_integration_action: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description The `name` of the action as GET /integrations/{id}/actions returns it. */
+                action: string;
+                /** @description Identifier of the integration. A non-numeric value is rejected with 400. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The action. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrationAction"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            /** @description The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    run_integration_read_action: {
+        parameters: {
+            query?: {
+                /** @description The arguments as one JSON object in a string, for example {"query":"invoice"}, at most 4000 characters. Leave it out for none. */
+                arguments?: string;
+            };
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description The `name` of the action as GET /integrations/{id}/actions returns it. */
+                action: string;
+                /** @description Identifier of the integration. A non-numeric value is rejected with 400. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The action ran. `success` says whether the connected service did what was asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrationActionRun"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            /** @description The integration is switched off (error code `integration_inactive`). Switch it on with PATCH /integrations/{id} to run its actions. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    run_integration_action: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Reseller keys only. Runs this request as the named customer of the reseller, exactly as if that customer had sent it with a key of their own: ownership checks, limits and usage all apply to the customer, and none of the reseller operations are reachable while it is set. The value is the customer id returned by `POST /resellers/customers` and listed by `GET /resellers/customers`. Errors: 400 `invalid_customer_header` (not a positive integer), 403 `act_as_requires_reseller` (not a reseller key), 404 `customer_not_found` (no customer of this reseller with that id), 403 `customer_suspended`. The `/resellers/*` and `/provisioning/*` operations never accept it. */
+                "X-EchoCall-Customer"?: components["parameters"]["ActAsCustomer"];
+            };
+            path: {
+                /** @description The `name` of the action as GET /integrations/{id}/actions returns it. */
+                action: string;
+                /** @description Identifier of the integration. A non-numeric value is rejected with 400. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** @description The arguments in `arguments`, as `parameters` of GET /integrations/{id}/actions/{action} describes them. At most 64 KB. */
+        requestBody?: {
+            content: {
+                "application/json": {
+                    arguments?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The action ran. `success` says whether the connected service did what was asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IntegrationActionRun"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["InsufficientScope"];
+            404: components["responses"]["NotFound"];
+            /** @description The integration is switched off (error code `integration_inactive`). Switch it on with PATCH /integrations/{id} to run its actions. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The actions of the integration cannot be listed, or its stored configuration cannot be read (error code `validation_error`). Check the integration with POST /integrations/{id}/test. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };

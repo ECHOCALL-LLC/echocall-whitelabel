@@ -331,6 +331,7 @@
     "payment_not_ready": "Your customers cannot pay for numbers yet. Add your own payment details first, or assign the number for free.",
     "number_assigned": "A customer holds this number. Take it back first.",
     "payment_failed": "The payment failed.",
-    "invalid_vat_id": "This VAT ID is not valid. Please check it, country code included, for example DE123456789."
+    "invalid_vat_id": "This VAT ID is not valid. Please check it, country code included, for example DE123456789.",
+    "invalid_recipients": "The campaign holds numbers that cannot be called, such as premium-rate or service numbers. Delete the campaign and create it again with the corrected list."
   }
 }

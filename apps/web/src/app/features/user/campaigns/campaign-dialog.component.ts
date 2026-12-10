@@ -1,17 +1,36 @@
-import { Component, computed, inject, type OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  type ElementRef,
+  inject,
+  type OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
+import { readApiError } from '../../../core/errors/api-error';
 import type { AgentSummary } from '../../../core/hub/hub.models';
 import { HubService } from '../../../core/hub/hub.service';
 import { NotifyService } from '../../../core/notify/notify.service';
-import { parseRecipients } from './campaign-recipients';
+import {
+  formatIssues,
+  parseRecipientLines,
+  type RecipientIssue,
+  serviceIssues,
+} from './campaign-recipients';
+
+/** How many problem lines the dialog lists before it only counts the rest. */
+const SHOWN_ISSUES = 5;
 
 /** What the dialog reports back: the campaign it created. */
 export interface CampaignDialogResult {
@@ -25,6 +44,7 @@ export interface CampaignDialogResult {
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
@@ -77,7 +97,8 @@ export interface CampaignDialogResult {
               name="recipients"
               [ngModel]="recipients()"
               (ngModelChange)="recipients.set($event)"
-              placeholder="+49301234567, Maria Beispiel"
+              (blur)="checked.set(true)"
+              placeholder="+49 30 1234567, Maria Beispiel"
               data-testid="campaign-recipients"
             ></textarea>
             <mat-hint>{{ t('user.campaigns.recipientsHint') }}</mat-hint>
@@ -86,6 +107,27 @@ export interface CampaignDialogResult {
           <p class="count" data-testid="campaign-count">
             {{ t('user.campaigns.recipientCount', { count: parsed().length }) }}
           </p>
+
+          @if (issues().length > 0) {
+            <div #notice class="notice" role="alert" data-testid="campaign-issues">
+              <mat-icon aria-hidden="true">error</mat-icon>
+              <div class="notice-body">
+                <p class="notice-title">{{ t('user.campaigns.issuesTitle', { count: issues().length }) }}</p>
+                <ul>
+                  @for (issue of shownIssues(); track issue.line) {
+                    <li>
+                      {{ t('user.campaigns.issueLine', { line: issue.line, number: issue.number }) }}
+                      {{ t(issue.reason === 'blocked' ? 'user.campaigns.issueBlocked' : 'user.campaigns.issueFormat') }}
+                    </li>
+                  }
+                </ul>
+                @if (issues().length > shownIssues().length) {
+                  <p>{{ t('user.campaigns.issuesMore', { count: issues().length - shownIssues().length }) }}</p>
+                }
+                <p>{{ t(hasBlocked() ? 'user.campaigns.issuesFixBlocked' : 'user.campaigns.issuesFixFormat') }}</p>
+              </div>
+            </div>
+          }
         </mat-dialog-content>
         <mat-dialog-actions align="end">
           <button mat-button mat-dialog-close type="button">{{ t('actions.cancel') }}</button>
@@ -107,6 +149,37 @@ export interface CampaignDialogResult {
       font: var(--mat-sys-body-small);
       margin: 0;
     }
+    .notice {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-top: 8px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+      font: var(--mat-sys-body-medium);
+    }
+    .notice mat-icon {
+      flex: none;
+    }
+    .notice-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .notice-body p,
+    .notice-body ul {
+      margin: 0;
+    }
+    .notice-body ul {
+      padding-left: 18px;
+      overflow-wrap: anywhere;
+    }
+    .notice-title {
+      font-weight: 600;
+    }
   `,
 })
 export class CampaignDialogComponent implements OnInit {
@@ -123,7 +196,32 @@ export class CampaignDialogComponent implements OnInit {
   readonly agentId = signal<string | null>(null);
   readonly recipients = signal('');
 
-  readonly parsed = computed(() => parseRecipients(this.recipients()));
+  /** True once the customer left the recipient field or tried to save: from then on problems show. */
+  readonly checked = signal(false);
+  /** What the service refused, and for which text, so an edit hides the outdated list. */
+  private readonly refused = signal<{ text: string; issues: RecipientIssue[] } | null>(null);
+
+  readonly lines = computed(() => parseRecipientLines(this.recipients()));
+  readonly parsed = computed(() => this.lines().map((entry) => entry.recipient));
+  readonly issues = computed<RecipientIssue[]>(() => {
+    if (!this.checked()) return [];
+    const format = formatIssues(this.lines());
+    if (format.length > 0) return format;
+    const refused = this.refused();
+    return refused && refused.text === this.recipients() ? refused.issues : [];
+  });
+  readonly shownIssues = computed(() => this.issues().slice(0, SHOWN_ISSUES));
+  readonly hasBlocked = computed(() => this.issues().some((issue) => issue.reason === 'blocked'));
+
+  private readonly notice = viewChild<ElementRef<HTMLElement>>('notice');
+
+  constructor() {
+    // The list sits below the text area, often under the fold of the dialog: bring it into view
+    // when it appears, without animation so reduced motion needs no extra case.
+    effect(() => {
+      this.notice()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
   readonly canSave = computed(
     () =>
       this.name().trim().length > 0 && this.agentId() !== null && this.parsed().length > 0 && !this.saving(),
@@ -136,18 +234,25 @@ export class CampaignDialogComponent implements OnInit {
   async save(): Promise<void> {
     const agentId = this.agentId();
     if (!this.canSave() || agentId === null) return;
+    this.checked.set(true);
+    if (formatIssues(this.lines()).length > 0) return;
+    const text = this.recipients();
+    const lines = this.lines();
     this.saving.set(true);
     try {
       const created = await firstValueFrom(
         this.hub.post<{ id: number }>('/batch-calling/campaigns', {
           name: this.name().trim(),
           agentId,
-          recipients: this.parsed(),
+          recipients: lines.map((entry) => entry.recipient),
         }),
       );
       this.dialogRef.close({ id: created.id });
     } catch (err) {
-      this.notify.apiError(err);
+      const error = readApiError(err);
+      const issues = error.code === 'invalid_recipients' ? serviceIssues(error.details, lines) : [];
+      if (issues.length > 0) this.refused.set({ text, issues });
+      else this.notify.apiError(err);
     } finally {
       this.saving.set(false);
     }
