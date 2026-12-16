@@ -7,6 +7,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 ### Added
 
 - Services. The operator sets a price of their own on every service of the platform or
@@ -85,29 +87,37 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The typed client was regenerated from API version 1.40.0. 1.40.0 adds the purchase of
-  EchoCall Crew AI credit (`POST /crew/ai-credit`), which only EchoCall Crew's own connection
-  may call; the portal does not use it. 1.39.0 stores and answers the
-  language models lowercase and lists, reads and changes only the phone numbers the account
-  owns. 1.38.0 adds the billing mode
-  and the Crew package to the profile (`GET /users/me`) and refuses a top-up of a direct
-  customer during the free trial with `TOPUP_NEEDS_PAYG`; partner accounts and the portal
-  are not affected. 1.35.0 and 1.36.0 add single
-  calls (`POST /calls`), which the portal now offers, and actions of connected
-  integrations, which it does not offer yet, and from 1.37.0 on campaigns and single calls reach every country and refuse
-  a list with a blocked number as a whole with `invalid_recipients`, naming the rows.
-  From 1.29.0 on, the service
-  names the connection details of its SIP gateway, from 1.30.0 on it knows the automatic
-  top-up warning, from 1.31.0 on a balance booking can name its kind and refuses a
-  deduction larger than the balance, and 1.34.0 changes only how AI apps reach the API.
-  Earlier, from 1.22.0 on, the number
-  inventory documents whose number it is and whether customers can buy it,
-  closing a ticket takes `ticket_12` as well as the bare number, and the test call says
-  that its time limit shrinks when fewer voice minutes are left. From 1.26.0 on, resellers
-  keep a number stock and bill numbers on to their customers, and from 1.27.0 on an
-  invalid VAT ID is refused with `invalid_vat_id`.
+- The typed client was regenerated from API version 1.40.0. What the service changed since
+  1.21.0, as far as the portal is concerned:
+  - 1.22.0: the number inventory says whose number it is and whether customers can buy it,
+    closing a ticket takes `ticket_12` as well as the bare number, and the test call says
+    that its time limit shrinks when fewer voice minutes are left.
+  - 1.26.0: resellers keep a number stock and bill numbers on to their customers.
+  - 1.27.0: an invalid VAT ID is refused with `invalid_vat_id`.
+  - 1.29.0: the service names the connection details of its SIP gateway.
+  - 1.30.0: the service knows the warning about a failed automatic top-up.
+  - 1.31.0: a balance booking can name its kind, and a deduction larger than the balance
+    is refused.
+  - 1.34.0: only the way AI apps reach the API changed.
+  - 1.35.0 and 1.36.0: single calls (`POST /calls`), which the portal now offers, and
+    actions of connected integrations, which it does not offer yet.
+  - 1.37.0: campaigns and single calls reach every country, and a list with a blocked
+    number is refused as a whole with `invalid_recipients`, naming the rows.
+  - 1.38.0: the profile (`GET /users/me`) names the billing mode and the Crew package, and
+    a top-up of a direct customer during the free trial is refused with
+    `TOPUP_NEEDS_PAYG`; partner accounts and the portal are not affected.
+  - 1.39.0: language models are stored and answered lowercase, and only the phone numbers
+    the account owns are listed, read and changed.
+  - 1.40.0: the purchase of EchoCall Crew AI credit (`POST /crew/ai-credit`), which only
+    EchoCall Crew's own connection may call; the portal does not use it.
 - The table of handed out numbers says for each number whether the customer pays for it,
   instead of its monthly price.
+- The upgrade needs no database migration and no new setting.
+
+### Security
+
+- `npm audit --omit=dev` is clean. In the development tools `cross-spawn` moved to 7.1.2
+  and `css-what` to 8.1.0.
 
 ## [0.5.0] - 2026-11-11
 
@@ -406,7 +416,8 @@ link below points at the commit that carried this version.
 - Documentation: README, architecture, configuration, self-hosting, database and operating
   guides, a written security review, security policy, contribution guidelines.
 
-[Unreleased]: https://github.com/ECHOCALL-LLC/echocall-whitelabel/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ECHOCALL-LLC/echocall-whitelabel/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ECHOCALL-LLC/echocall-whitelabel/releases/tag/v0.6.0
 [0.5.0]: https://github.com/ECHOCALL-LLC/echocall-whitelabel/releases/tag/v0.5.0
 [0.4.0]: https://github.com/ECHOCALL-LLC/echocall-whitelabel/releases/tag/v0.4.0
 [0.3.0]: https://github.com/ECHOCALL-LLC/echocall-whitelabel/releases/tag/v0.3.0

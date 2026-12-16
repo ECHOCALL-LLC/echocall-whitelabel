@@ -49,7 +49,8 @@ filled with invented example customers (`npm run screenshots` regenerates them).
   balance, read transactions and usage), plans and pricing, subscriptions, add-ons,
   invoices, their PDF and the invoice mail to the customer, services (your price on each
   service of the platform, services of your own, and every order worked from its ticket),
-  phone numbers (your markup on them, and your own numbers offered at a monthly price),
+  phone numbers (your markup on them, your own numbers and SIP trunks, and a stock of
+  platform numbers you bill on to your customers),
   support tickets, revenue and cost analytics, the agents your customers built, your own
   company data, payment keys and the mail server your invoices and ticket mails go
   through, plus portal branding, mail settings and the audit log.

@@ -2,7 +2,8 @@
 
 Reviewed on 2026-09-17 against the state of `main` before the 0.1.0 release, and
 updated on 2026-09-18, when passwords were taken out of the product altogether. The
-dependency audit was repeated on 2026-10-21 for 0.4.0 and on 2026-11-11 for 0.5.0.
+dependency audit was repeated on 2026-10-21 for 0.4.0, on 2026-11-11 for 0.5.0 and on
+2026-12-16 for 0.6.0.
 
 How it was reviewed: every route, guard and service of the back end was read, the test
 suites of both applications were run, the browser smoke run was executed against a built
@@ -220,6 +221,15 @@ that never ships in the image: `minimatch` 10 (through ESLint and typescript-esl
 denial of service with crafted glob patterns) is fixed only in minimatch 11, which those
 tools do not accept yet. The lint run reads only the repository's own files. `fast-uri`
 (through the Nest CLI) was fixed with 3.1.9 in this release.
+
+On 2026-12-16, for 0.6.0, `npm audit --omit=dev` reports 0 vulnerabilities. In the
+development tools `cross-spawn` moved to 7.1.2 (command and argument injection on
+Windows, through ESLint) and `css-what` to 8.1.0 (through the critical CSS step of the
+Angular build). The full `npm audit` reports two remaining advisories, both in tooling
+that never ships in the image: `minimatch` 10 as before, now also through the Nest CLI,
+and `semver` 7.8.5 (a regular expression denial of service when parsing a version range),
+which the Angular build and lint tools pin exactly. Both go away with the next releases of
+those tools. Neither tool parses input from outside the repository.
 
 ## What this review changed
 
