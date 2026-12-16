@@ -86,6 +86,7 @@
     "integer": "Bitte eine ganze Zahl eingeben",
     "positiveInteger": "Bitte eine ganze Zahl über null eingeben",
     "phoneNumber": "Bitte die Nummer in internationaler Schreibweise eingeben, zum Beispiel +4930123456",
+    "numberBlocked": "Premium- und Sondernummern können nicht angerufen werden",
     "invalid": "Ungültige Eingabe",
     "server": "{{message}}",
     "positiveAmount": "Bitte einen Betrag größer als 0 eingeben",

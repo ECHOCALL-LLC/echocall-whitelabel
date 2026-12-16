@@ -1,3 +1,5 @@
+import { isInternationalNumber } from '../../../shared/forms/validators';
+
 /** One person a campaign calls. */
 export interface ParsedRecipient {
   phoneNumber: string;
@@ -43,18 +45,8 @@ export function parseRecipients(raw: string): ParsedRecipient[] {
   return parseRecipientLines(raw).map((entry) => entry.recipient);
 }
 
-const E164 = /^\+[1-9]\d{7,14}$/;
-
-/**
- * The format rule the service applies to every campaign number: a plus, the
- * country code and the number, 8 to 15 digits, in any country. Spaces, dashes,
- * dots, slashes and brackets are allowed because the service drops them.
- * Which numbers are blocked (premium-rate, service numbers) only the service
- * knows; it names them when the campaign is created.
- */
-export function isInternationalNumber(phoneNumber: string): boolean {
-  return E164.test(phoneNumber.trim().replace(/[\s\-.()/]/g, ''));
-}
+/** The format rule every campaign number has to meet, shared with the single call. */
+export { isInternationalNumber };
 
 /** Lines whose number is not in international format, in list order. */
 export function formatIssues(lines: readonly RecipientLine[]): RecipientIssue[] {

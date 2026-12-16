@@ -78,6 +78,44 @@
       "micBlocked": "Le navigateur a refusé l’accès au microphone.",
       "micUnavailable": "Aucun microphone n’a été trouvé."
     },
+    "phoneCall": {
+      "button": "Faire appeler",
+      "title": "{{name}} passe un appel",
+      "intro": "L’agent appelle le numéro tout de suite et commence par son message d’accueil. L’appel est facturé à la minute comme tout autre appel.",
+      "to": "Numéro à appeler",
+      "toHint": "Avec l’indicatif du pays",
+      "from": "Appeler depuis",
+      "ownLine": "numéro de cet agent",
+      "noNumbers": "Aucun de vos numéros ne peut encore passer d’appels sortants.",
+      "toNumbers": "Voir les numéros",
+      "variables": "Pour cet appel",
+      "variablesHint": "Les instructions de l’agent utilisent ces champs. Ce que vous saisissez ne vaut que pour cet appel.",
+      "start": "Appeler maintenant",
+      "calling": "Appel vers {{number}}",
+      "closeHint": "Vous pouvez fermer cette fenêtre, l’appel continue. Son résultat apparaît ensuite sous Conversations.",
+      "lost": "L’état de l’appel ne peut pas être lu pour le moment. L’appel continue, son résultat apparaîtra sous Conversations.",
+      "again": "Rappeler",
+      "openConversation": "Ouvrir la conversation",
+      "outcome": {
+        "completed": "Appel terminé, durée {{duration}}.",
+        "abandoned": "L’appel a été interrompu avant la fin de la conversation.",
+        "no_record": "Aucune conversation n’a été enregistrée pour cet appel.",
+        "failed": {
+          "not_placed": "L’appel n’a pas pu être lancé. Rien n’a été facturé. Réessayez dans un instant.",
+          "destination_not_reachable": "Ce numéro n’est pas joignable depuis le numéro choisi. Essayez depuis un autre numéro.",
+          "busy": "La ligne était occupée.",
+          "no_answer": "Personne n’a répondu.",
+          "not_connected": "L’appel n’a pas pu aboutir."
+        }
+      },
+      "errors": {
+        "limit": "Plus aucun appel n’est possible pour cette heure. Réessayez plus tard.",
+        "notUsable": "L’agent ne peut pas appeler depuis ce numéro. Il doit être actif et autorisé pour les appels sortants.",
+        "notVerified": "Ce numéro attend encore sa vérification et pourra appeler ensuite.",
+        "noLine": "Choisissez le numéro depuis lequel appeler.",
+        "notPlaced": "L’appel n’a pas pu être lancé. Rien n’a été facturé. Réessayez dans un instant."
+      }
+    },
     "supportedLanguages": "Langues supplémentaires",
     "supportedLanguagesHint": "La langue principale est toujours en premier.",
     "ttsModel": "Modèle vocal (TTS)",

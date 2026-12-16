@@ -37,6 +37,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   operator's name. That needs the operator's own payment details at the service; until
   then the choice is off and says why.
 - These need API version 1.26.0 at the service.
+- An agent places a real call. "Have it call" on the agent page lets the saved agent call
+  one number now: the customer chooses the number it calls from, fills in a field for each
+  placeholder in the agent's instructions, and follows the call until it ends, with its
+  duration and a link to the conversation, or with the reason it failed. The portal passes
+  on only placing a call and reading its state (`POST /calls`, `GET /calls/{id}`); the
+  minutes are billed to the customer like those of any call. Needs API version 1.37.0 at
+  the service.
+- Importing a SIP trunk number shows where the operator's phone system sends its calls
+  when the service runs a SIP gateway: host, IP address, ports, the media range and the
+  Request-URI with the typed number, each to copy. The admin proxy passes on that one read
+  (`GET /phone-numbers/sip-connection`). Needs API version 1.29.0 at the service; without
+  a gateway the block stays hidden.
 
 ### Fixed
 
@@ -81,8 +93,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and the Crew package to the profile (`GET /users/me`) and refuses a top-up of a direct
   customer during the free trial with `TOPUP_NEEDS_PAYG`; partner accounts and the portal
   are not affected. 1.35.0 and 1.36.0 add single
-  calls (`POST /calls`) and actions of connected integrations, which the portal does not
-  offer yet, and from 1.37.0 on campaigns and single calls reach every country and refuse
+  calls (`POST /calls`), which the portal now offers, and actions of connected
+  integrations, which it does not offer yet, and from 1.37.0 on campaigns and single calls reach every country and refuse
   a list with a blocked number as a whole with `invalid_recipients`, naming the rows.
   From 1.29.0 on, the service
   names the connection details of its SIP gateway, from 1.30.0 on it knows the automatic

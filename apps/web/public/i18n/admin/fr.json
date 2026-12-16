@@ -589,6 +589,16 @@
         "allowedAddresses": "Adresses émettrices autorisées",
         "allowedAddressesHint": "Séparez-les par des virgules. Laissez vide si votre opérateur ne le demande pas."
       },
+      "gateway": {
+        "title": "Où votre standard envoie les appels",
+        "intro": "Les appels de ce trunk arrivent sur la plateforme par sa passerelle SIP. Votre standard y envoie chaque appel entrant, sans enregistrement.",
+        "host": "Hôte",
+        "ip": "Adresse IP",
+        "ports": "Ports SIP",
+        "media": "Médias (RTP)",
+        "requestUri": "Request-URI",
+        "allow": "Autorisez cette IP pour la signalisation et la plage RTP pour les médias. Les appels de vos agents vers votre standard viennent de la même adresse."
+      },
       "carrier": {
         "title": "Compte chez l'opérateur",
         "sid": "Identifiant du compte",

@@ -589,6 +589,16 @@
         "allowedAddresses": "Erlaubte Absenderadressen",
         "allowedAddressesHint": "Mehrere durch Komma trennen. Leer lassen, wenn Ihr Anbieter das nicht verlangt."
       },
+      "gateway": {
+        "title": "Wohin Ihre Telefonanlage die Anrufe sendet",
+        "intro": "Anrufe für diesen Trunk erreichen die Plattform über ihr SIP-Gateway. Ihre Telefonanlage sendet jeden eingehenden Anruf dorthin, ohne Registrierung.",
+        "host": "Host",
+        "ip": "IP-Adresse",
+        "ports": "SIP-Ports",
+        "media": "Medien (RTP)",
+        "requestUri": "Request-URI",
+        "allow": "Erlauben Sie diese IP für die Signalisierung und den RTP-Bereich für Medien. Anrufe Ihrer Agenten an Ihre Telefonanlage kommen von derselben Adresse."
+      },
       "carrier": {
         "title": "Konto beim Anbieter",
         "sid": "Konto-Kennung",

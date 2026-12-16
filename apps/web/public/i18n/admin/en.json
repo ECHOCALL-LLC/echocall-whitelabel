@@ -589,6 +589,16 @@
         "allowedAddresses": "Allowed sender addresses",
         "allowedAddressesHint": "Separate several with a comma. Leave empty when your carrier does not ask for it."
       },
+      "gateway": {
+        "title": "Where your phone system sends calls",
+        "intro": "Calls for this trunk reach the platform through its SIP gateway. Your phone system sends each incoming call there, without registering.",
+        "host": "Host",
+        "ip": "IP address",
+        "ports": "SIP ports",
+        "media": "Media (RTP)",
+        "requestUri": "Request-URI",
+        "allow": "Allow this IP for signalling and the RTP range for media. Calls from your agents to your phone system come from the same address."
+      },
       "carrier": {
         "title": "Account with the carrier",
         "sid": "Account identifier",

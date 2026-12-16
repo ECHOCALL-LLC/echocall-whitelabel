@@ -86,6 +86,7 @@
     "integer": "Veuillez saisir un nombre entier",
     "positiveInteger": "Veuillez saisir un nombre entier supérieur à zéro",
     "phoneNumber": "Saisissez le numéro en notation internationale, par exemple +4930123456",
+    "numberBlocked": "Les numéros surtaxés et spéciaux ne peuvent pas être appelés",
     "invalid": "Saisie invalide",
     "server": "{{message}}",
     "positiveAmount": "Veuillez saisir un montant supérieur à 0",

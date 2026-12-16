@@ -137,6 +137,13 @@ export type UsageSummary = Schemas['UsageSummary'];
 export type Limits = Schemas['Limits'];
 export type UserProfile = Schemas['UserProfile'];
 
+/** A call one voice agent places now (API 1.35.0), as POST /calls answers it. */
+export type PlacedCall = PostCreated<'/calls'>;
+/** Where a placed call stands, as GET /calls/{id} answers it. */
+export type CallState = GetBody<'/calls/{id}'>;
+/** The SIP gateway an imported trunk number talks to (API 1.29.0). */
+export type SipConnection = GetBody<'/phone-numbers/sip-connection'>['data'];
+
 export type ResellerSubscriptionRow = ListItem<GetBody<'/resellers/subscriptions'>>;
 export type ResellerInvoiceRow = ListItem<GetBody<'/resellers/invoices'>>;
 export type ResellerInvoiceDetail = GetBody<'/resellers/invoices/{id}'>;

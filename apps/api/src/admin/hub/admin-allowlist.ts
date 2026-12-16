@@ -120,6 +120,10 @@ const RULES: readonly (readonly [string, string])[] = [
   // Names the language code every agent row carries.
   ['GET', '/languages/agent'],
 
+  // Where the operator's telephone system sends the calls of an imported SIP
+  // trunk number (API 1.29.0): gateway host, IP, ports and the Request-URI.
+  ['GET', '/phone-numbers/sip-connection'],
+
   // Which warnings reach the connected account by email (the portal balance, the
   // purchases of its customers), and how often. The hub answers for the key's owner.
   ['GET', '/users/me/warning-mails'],

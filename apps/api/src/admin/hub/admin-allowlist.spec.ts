@@ -68,6 +68,13 @@ describe('matchOperatorCall', () => {
     expect(matchOperatorCall('GET', '/languages')).toBe(false);
   });
 
+  it('accepts reading the SIP gateway an imported trunk talks to, no other number route', () => {
+    expect(matchOperatorCall('GET', '/phone-numbers/sip-connection')).toBe(true);
+    expect(matchOperatorCall('POST', '/phone-numbers/sip-connection')).toBe(false);
+    expect(matchOperatorCall('GET', '/phone-numbers')).toBe(false);
+    expect(matchOperatorCall('POST', '/phone-numbers/sip-trunks')).toBe(false);
+  });
+
   it('accepts the warning mails of the connected account', () => {
     expect(matchOperatorCall('GET', '/users/me/warning-mails')).toBe(true);
     expect(matchOperatorCall('PUT', '/users/me/warning-mails/balance')).toBe(true);

@@ -53,7 +53,8 @@ filled with invented example customers (`npm run screenshots` regenerates them).
   support tickets, revenue and cost analytics, the agents your customers built, your own
   company data, payment keys and the mail server your invoices and ticket mails go
   through, plus portal branding, mail settings and the audit log.
-- Your customers sign in to the **customer portal**: voice agents and chatbots, phone
+- Your customers sign in to the **customer portal**: voice agents and chatbots (a test
+  call in the browser, or a real call the agent places to one number), phone
   numbers (ready ones bought at once from the balance), conversations with transcripts,
   analytics, knowledge base, integrations, campaigns, services and support requests, next
   to usage, balance, plan and invoices.

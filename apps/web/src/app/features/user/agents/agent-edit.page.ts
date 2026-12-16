@@ -25,6 +25,10 @@ import type { Agent, AgentLanguage, AvailableVoice, Voice } from '../../../core/
 import { NotifyService } from '../../../core/notify/notify.service';
 import { VoiceSampleError, VoiceService } from '../../../core/voice/voice.service';
 import { AgentCallDialogComponent, type AgentCallDialogData } from './agent-call-dialog.component';
+import {
+  AgentPhoneCallDialogComponent,
+  type AgentPhoneCallDialogData,
+} from './agent-phone-call-dialog.component';
 import { KnowledgePanelComponent } from '../shared/knowledge-panel.component';
 import { IntegrationsPanelComponent } from '../shared/integrations-panel.component';
 import { CallSummaryPanelComponent } from './call-summary-panel.component';
@@ -65,16 +69,22 @@ const SYSTEM_TOOLS = [
         <h1 class="page-title">
           {{ isNew() ? t('user.agents.createTitle') : t('user.agents.editTitle', { name: title() }) }}
         </h1>
-        @if (!isNew()) {
-          <button mat-stroked-button type="button" (click)="openCall()" data-testid="agent-test-call">
-            <mat-icon>call</mat-icon>
-            {{ t('user.agents.preview.testCall') }}
-          </button>
-        }
-        <a mat-stroked-button routerLink="/app/agents">
-          <mat-icon>arrow_back</mat-icon>
-          {{ t('actions.back') }}
-        </a>
+        <div class="head-actions">
+          @if (!isNew()) {
+            <button mat-stroked-button type="button" (click)="openCall()" data-testid="agent-test-call">
+              <mat-icon>call</mat-icon>
+              {{ t('user.agents.preview.testCall') }}
+            </button>
+            <button mat-stroked-button type="button" (click)="openPhoneCall()" data-testid="agent-phone-call">
+              <mat-icon>dialpad</mat-icon>
+              {{ t('user.agents.phoneCall.button') }}
+            </button>
+          }
+          <a mat-stroked-button routerLink="/app/agents">
+            <mat-icon>arrow_back</mat-icon>
+            {{ t('actions.back') }}
+          </a>
+        </div>
       </div>
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" />
@@ -390,6 +400,12 @@ const SYSTEM_TOOLS = [
     </ng-container>
   `,
   styles: `
+    .head-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
     /* The English name trails the native one, quietly, so a picker stays scannable. */
     .lang-english {
       margin-left: 8px;
@@ -571,6 +587,16 @@ export class AgentEditPage implements OnInit {
     this.dialog.open<AgentCallDialogComponent, AgentCallDialogData>(AgentCallDialogComponent, {
       data: { agentId: id, agentName: this.title() || this.form.controls.name.value },
       autoFocus: false,
+    });
+  }
+
+  /** Lets the saved agent call one telephone number for real. */
+  openPhoneCall(): void {
+    const id = this.id();
+    if (id === null) return;
+    this.voice.stopSample();
+    this.dialog.open<AgentPhoneCallDialogComponent, AgentPhoneCallDialogData>(AgentPhoneCallDialogComponent, {
+      data: { agentId: id, agentName: this.title() || this.form.controls.name.value },
     });
   }
 

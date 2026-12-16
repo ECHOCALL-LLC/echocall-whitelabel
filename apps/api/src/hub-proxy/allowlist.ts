@@ -64,6 +64,11 @@ const RULES: readonly (readonly [string, string])[] = [
   ['POST', '/batch-calling/campaigns/{id}/cancel'],
   ['POST', '/batch-calling/campaigns/{id}/submit'],
   ['GET', '/batch-calling/campaigns/{id}/recipients'],
+  // One of the customer's voice agents calls one number now (API 1.35.0), and
+  // where that call stands. The hub checks that agent and caller number are the
+  // customer's own and books the minutes to the customer like any other call.
+  ['POST', '/calls'],
+  ['GET', '/calls/{id}'],
   ['GET|POST', '/tickets'],
   ['GET', '/tickets/{id}'],
   ['POST', '/tickets/{id}/messages'],

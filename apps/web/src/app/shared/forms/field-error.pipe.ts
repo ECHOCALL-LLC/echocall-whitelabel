@@ -14,6 +14,7 @@ const SIMPLE: Record<string, string> = {
   integer: 'validation.integer',
   positiveInteger: 'validation.positiveInteger',
   phoneNumber: 'validation.phoneNumber',
+  numberBlocked: 'validation.numberBlocked',
   min: 'validation.positiveAmount',
   port: 'validation.port',
 };

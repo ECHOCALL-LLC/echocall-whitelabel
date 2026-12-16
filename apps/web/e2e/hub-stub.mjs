@@ -57,7 +57,7 @@ function notFound(method, path) {
 }
 
 /**
- * Keeps the state of one run: customers and support requests.
+ * Keeps the state of one run: customers, support requests and placed calls.
  *
  * In demo mode the stub additionally knows a balance and a usage figure for
  * each invented customer, so the screenshot run shows a portal that is in use
@@ -66,7 +66,16 @@ function notFound(method, path) {
  */
 function createState(demo) {
   const profiles = new Map(demo ? DEMO_CUSTOMERS.map((row) => [row.email, row]) : []);
-  return { customers: [], tickets: [], nextCustomerId: 5001, nextTicketId: 1, demo, profiles };
+  return {
+    customers: [],
+    tickets: [],
+    calls: [],
+    nextCustomerId: 5001,
+    nextTicketId: 1,
+    nextCallId: 41,
+    demo,
+    profiles,
+  };
 }
 
 function customerRow(customer, profile) {
@@ -222,6 +231,110 @@ function route(state, method, path, body, customerId, query) {
     const ticket = state.tickets.find((row) => row.id === ticketDetail[1]);
     if (!ticket) return notFound(method, path);
     return { status: 200, body: ticket };
+  }
+
+  // One agent of the customer with a placeholder in its instructions, and the
+  // number it calls from, so the smoke run can have it place a call.
+  if (method === 'GET' && path === '/agents/agent_7') {
+    return {
+      status: 200,
+      body: {
+        id: 'agent_7',
+        name: 'Empfang',
+        language: 'de',
+        status: 'active',
+        firstMessage: 'Guten Tag, hier ist der Empfang.',
+        systemPrompt: 'Erinnere {{kunde}} an den Termin.',
+      },
+    };
+  }
+
+  if (method === 'GET' && path === '/phone-numbers' && customer !== null) {
+    return {
+      status: 200,
+      body: page([
+        {
+          id: 12,
+          phoneNumber: '+4930222333',
+          friendlyName: 'Zentrale',
+          status: 'active',
+          supportsOutbound: true,
+          voiceAgentId: 7,
+          kycStatus: 'not_required',
+        },
+      ]),
+    };
+  }
+
+  // A placed call is in progress at the first look and over at the next, but
+  // only when the value for {{kunde}} came through: otherwise it never ends and
+  // the smoke run sees that the placeholder values were lost on the way.
+  if (method === 'POST' && path === '/calls') {
+    const call = {
+      id: state.nextCallId++,
+      status: 'initiated',
+      agentId: String(body?.agentId ?? ''),
+      to: String(body?.to ?? ''),
+      fromPhoneNumberId: body?.fromPhoneNumberId ?? null,
+      createdAt: new Date().toISOString(),
+      customerId,
+      variables: body?.variables ?? null,
+      looks: 0,
+    };
+    state.calls.push(call);
+    return {
+      status: 201,
+      body: {
+        id: call.id,
+        status: call.status,
+        agentId: call.agentId,
+        to: call.to,
+        fromPhoneNumberId: call.fromPhoneNumberId,
+        createdAt: call.createdAt,
+      },
+    };
+  }
+
+  const callDetail = /^\/calls\/(\d+)$/.exec(path);
+  if (method === 'GET' && callDetail) {
+    const call = state.calls.find((row) => row.id === Number(callDetail[1]) && row.customerId === customerId);
+    if (!call) return notFound(method, path);
+    call.looks += 1;
+    const over = call.looks > 1 && call.variables?.kunde === 'Frau Meier';
+    return {
+      status: 200,
+      body: {
+        id: call.id,
+        status: over ? 'completed' : 'in_progress',
+        agentId: call.agentId,
+        to: call.to,
+        fromPhoneNumberId: call.fromPhoneNumberId,
+        conversationId: over ? 'conv_smoke' : null,
+        duration: over ? 83 : null,
+        failureReason: null,
+        createdAt: call.createdAt,
+      },
+    };
+  }
+
+  // The operator's platform runs a SIP gateway.
+  if (method === 'GET' && path === '/phone-numbers/sip-connection') {
+    return {
+      status: 200,
+      body: {
+        data: {
+          viaGateway: true,
+          host: 'sip.gateway.test',
+          ip: '203.0.113.7',
+          udpTcpPort: 5060,
+          tlsPort: 5061,
+          transports: ['udp', 'tcp', 'tls'],
+          rtpPorts: '20000-20999',
+          requestUriPattern: 'sip:{phoneNumber}@sip.gateway.test',
+          registration: false,
+        },
+      },
+    };
   }
 
   // Everything else a page asks for on the way is an empty collection, so the

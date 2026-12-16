@@ -78,6 +78,44 @@
       "micBlocked": "The browser refused access to the microphone.",
       "micUnavailable": "No microphone was found."
     },
+    "phoneCall": {
+      "button": "Have it call",
+      "title": "{{name}} makes a call",
+      "intro": "The agent calls the number right away and opens with its greeting. The call is billed by the minute like any other call.",
+      "to": "Number to call",
+      "toHint": "Include the country code",
+      "from": "Call from",
+      "ownLine": "this agent's number",
+      "noNumbers": "None of your numbers can make outgoing calls yet.",
+      "toNumbers": "Go to phone numbers",
+      "variables": "For this call",
+      "variablesHint": "The agent's instructions use these fields. What you enter applies to this call only.",
+      "start": "Call now",
+      "calling": "Calling {{number}}",
+      "closeHint": "You can close this window, the call goes on. Its result appears under Conversations.",
+      "lost": "The state of the call cannot be read right now. The call goes on, its result appears under Conversations.",
+      "again": "Call again",
+      "openConversation": "Open conversation",
+      "outcome": {
+        "completed": "Call ended, duration {{duration}}.",
+        "abandoned": "The call was cut off before the conversation ended.",
+        "no_record": "No conversation was recorded for this call.",
+        "failed": {
+          "not_placed": "The call could not be started. Nothing was charged. Try again in a moment.",
+          "destination_not_reachable": "This number cannot be reached from the number you chose. Try calling from another one.",
+          "busy": "The line was busy.",
+          "no_answer": "Nobody answered.",
+          "not_connected": "The call could not be connected."
+        }
+      },
+      "errors": {
+        "limit": "No more calls are possible this hour. Try again later.",
+        "notUsable": "The agent cannot call from this number. It has to be active and enabled for outgoing calls.",
+        "notVerified": "This number is still waiting for its review and can call once that is done.",
+        "noLine": "Choose the number to call from.",
+        "notPlaced": "The call could not be started. Nothing was charged. Try again in a moment."
+      }
+    },
     "supportedLanguages": "Additional languages",
     "supportedLanguagesHint": "The primary language always comes first.",
     "ttsModel": "Speech model (TTS)",

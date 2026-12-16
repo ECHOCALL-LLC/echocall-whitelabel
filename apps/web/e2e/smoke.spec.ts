@@ -5,9 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { CUSTOMER, OPERATOR, PORTAL_ENV } from './accounts.mjs';
 
 /**
- * The two paths that have to work for the portal to be worth installing: an
- * operator takes on a customer, and that customer reaches their own workspace
- * and asks for help. Everything runs against the built portal with a stub in
+ * The paths that have to work for the portal to be worth installing: an
+ * operator takes on a customer and learns where a SIP trunk sends its calls,
+ * and that customer reaches their own workspace, asks for help and has an
+ * agent place a call. Everything runs against the built portal with a stub in
  * place of the service.
  */
 
@@ -33,7 +34,9 @@ async function signIn(page: Page, account: { email: string }): Promise<void> {
   await page.goto(link);
 }
 
-test('an operator signs in, creates a customer and finds it in the list', async ({ page }) => {
+// Each test signs in once: the portal takes at most five sign-ins a minute from
+// one address, and the run has two devices.
+test('an operator signs in, creates a customer, finds it and imports a trunk', async ({ page }) => {
   const email = `neu-${Date.now()}@customer.test`;
 
   await signIn(page, OPERATOR);
@@ -50,9 +53,18 @@ test('an operator signs in, creates a customer and finds it in the list', async 
   await page.keyboard.press('Escape');
 
   await expect(page.getByTestId('customers-table')).toContainText(email);
+
+  // Importing a SIP trunk names where the phone system sends its calls, with
+  // the typed number in the Request-URI.
+  await page.goto('/admin/numbers');
+  await page.getByTestId('import').click();
+  await expect(page.getByTestId('sip-gateway')).toContainText('sip.gateway.test');
+  await expect(page.getByTestId('sip-gateway')).toContainText('203.0.113.7');
+  await page.getByTestId('number').fill('+4930111222');
+  await expect(page.getByTestId('sip-gateway')).toContainText('sip:+4930111222@sip.gateway.test');
 });
 
-test('a customer signs in, sees the dashboard and saves a support request', async ({ page }) => {
+test('a customer signs in, saves a support request and has an agent call', async ({ page }) => {
   const subject = `Rufnummer klingelt nicht ${Date.now()}`;
 
   await signIn(page, CUSTOMER);
@@ -72,4 +84,21 @@ test('a customer signs in, sees the dashboard and saves a support request', asyn
   // The request was saved, not only shown: it is in the list on the way back.
   await page.goto('/app/tickets');
   await expect(page.getByTestId('tickets-table')).toContainText(subject);
+
+  // An agent calls one number: the agent's own line is offered first and
+  // already chosen, the call goes through the portal's proxy to the service and
+  // is followed until it is over. It only ends when the value for {{kunde}}
+  // arrived.
+  await page.goto('/app/agents/agent_7');
+  await page.getByTestId('agent-phone-call').click();
+  await expect(page.getByTestId('phone-call-from')).toContainText('+4930222333');
+  await page.getByTestId('phone-call-to').fill('+49 170 1234567');
+  await page.getByTestId('phone-call-var-kunde').fill('Frau Meier');
+  await page.getByTestId('phone-call-start').click();
+  await expect(page.getByTestId('phone-call-status')).toContainText('+491701234567');
+  await expect(page.getByTestId('phone-call-status')).toContainText('1:23', { timeout: 20_000 });
+  await expect(page.getByTestId('phone-call-conversation')).toHaveAttribute(
+    'href',
+    '/app/conversations/conv_smoke',
+  );
 });

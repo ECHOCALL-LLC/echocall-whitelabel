@@ -46,6 +46,14 @@ describe('matchCustomerCall', () => {
     expect(matchCustomerCall('GET', '/agents/12/call-summary/1')).toBe(false);
   });
 
+  it('accepts placing one call and following it, nothing else under calls', () => {
+    expect(matchCustomerCall('POST', '/calls')).toBe(true);
+    expect(matchCustomerCall('GET', '/calls/41')).toBe(true);
+    expect(matchCustomerCall('GET', '/calls')).toBe(false);
+    expect(matchCustomerCall('DELETE', '/calls/41')).toBe(false);
+    expect(matchCustomerCall('POST', '/calls/41')).toBe(false);
+  });
+
   it('accepts the services catalog and the own orders, never changing an order', () => {
     expect(matchCustomerCall('GET', '/billing/services')).toBe(true);
     expect(matchCustomerCall('POST', '/billing/services/orders')).toBe(true);

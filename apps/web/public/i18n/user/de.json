@@ -78,6 +78,44 @@
       "micBlocked": "Der Browser hat den Zugriff auf das Mikrofon verweigert.",
       "micUnavailable": "Es wurde kein Mikrofon gefunden."
     },
+    "phoneCall": {
+      "button": "Anrufen lassen",
+      "title": "{{name}} ruft an",
+      "intro": "Der Agent ruft die Nummer sofort an und beginnt mit seiner Begrüßung. Der Anruf wird wie jeder Anruf nach Minuten abgerechnet.",
+      "to": "Anzurufende Nummer",
+      "toHint": "Mit Ländervorwahl",
+      "from": "Anrufen von",
+      "ownLine": "Nummer dieses Agenten",
+      "noNumbers": "Noch keine Ihrer Nummern kann ausgehend anrufen.",
+      "toNumbers": "Zu den Rufnummern",
+      "variables": "Für diesen Anruf",
+      "variablesHint": "Die Anweisungen des Agenten nutzen diese Felder. Was Sie eintragen, gilt nur für diesen Anruf.",
+      "start": "Jetzt anrufen",
+      "calling": "Ruft {{number}} an",
+      "closeHint": "Sie können das Fenster schließen, der Anruf läuft weiter. Das Ergebnis steht danach unter Gespräche.",
+      "lost": "Der Stand des Anrufs lässt sich gerade nicht abrufen. Der Anruf läuft weiter, das Ergebnis steht danach unter Gespräche.",
+      "again": "Noch einmal anrufen",
+      "openConversation": "Gespräch öffnen",
+      "outcome": {
+        "completed": "Anruf beendet, Dauer {{duration}}.",
+        "abandoned": "Der Anruf wurde abgebrochen, bevor das Gespräch zu Ende war.",
+        "no_record": "Zu diesem Anruf wurde kein Gespräch aufgezeichnet.",
+        "failed": {
+          "not_placed": "Der Anruf konnte nicht gestartet werden. Es wurde nichts berechnet. Versuchen Sie es gleich noch einmal.",
+          "destination_not_reachable": "Diese Nummer ist von der gewählten Rufnummer aus nicht erreichbar. Versuchen Sie es von einer anderen.",
+          "busy": "Die Leitung war besetzt.",
+          "no_answer": "Niemand hat abgenommen.",
+          "not_connected": "Der Anruf kam nicht zustande."
+        }
+      },
+      "errors": {
+        "limit": "Für diese Stunde sind keine weiteren Anrufe möglich. Versuchen Sie es später noch einmal.",
+        "notUsable": "Von dieser Nummer kann der Agent nicht anrufen. Sie muss aktiv und für ausgehende Anrufe freigeschaltet sein.",
+        "notVerified": "Diese Nummer wartet noch auf ihre Prüfung und kann erst danach anrufen.",
+        "noLine": "Wählen Sie die Nummer, von der aus angerufen wird.",
+        "notPlaced": "Der Anruf konnte nicht gestartet werden. Es wurde nichts berechnet. Versuchen Sie es gleich noch einmal."
+      }
+    },
     "supportedLanguages": "Weitere Sprachen",
     "supportedLanguagesHint": "Die Hauptsprache steht immer an erster Stelle.",
     "ttsModel": "Sprachmodell (TTS)",
